@@ -6,6 +6,7 @@
  */
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { colors } from '@/theme';
 
 /**
@@ -42,12 +43,12 @@ export async function configureNotifications(): Promise<void> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(channels.team, {
       name: 'Tiim – hood ja müksud',
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: AndroidImportance.HIGH,
       lightColor: colors.accent,
     });
     await Notifications.setNotificationChannelAsync(channels.reminders, {
       name: 'Meeldetuletused',
-      importance: Notifications.AndroidImportance.DEFAULT,
+      importance: AndroidImportance.DEFAULT,
       lightColor: colors.accent,
     });
   }

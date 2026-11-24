@@ -27,6 +27,6 @@ export function formatDistance(meters: number): string {
  * @param secondsPerKm tempo sekundites kilomeetri kohta
  */
 export function formatPace(secondsPerKm: number | null): string {
-  if (secondsPerKm == null || !isFinite(secondsPerKm)) return '–';
+  if (secondsPerKm === null || !isFinite(secondsPerKm)) return '–';
   return formatDuration(secondsPerKm);
 }

@@ -19,7 +19,7 @@ import { colors } from '@/theme';
 import { configureNotifications, useNotificationNavigation } from '@/features/notifications';
 
 // Teavituste seadistus (kuvamine ja Androidi kanalid) üks kord käivitamisel
-configureNotifications();
+await configureNotifications();
 
 /**
  * Rakendus alustab alati menüüga ekraanigrupist (tabs).
