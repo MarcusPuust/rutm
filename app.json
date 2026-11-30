@@ -22,7 +22,18 @@
       "favicon": "./assets/favicon.png"
     },
     "scheme": "rutm",
-    "plugins": ["expo-router", "expo-status-bar", "expo-font", "expo-notifications"],
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-font",
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Rütm kasutab asukohta, et trenni ajal distantsi ja marsruuti salvestada."
+        }
+      ]
+    ],
     "experiments": {
       "typedRoutes": true
     }
