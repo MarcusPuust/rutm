@@ -1,7 +1,7 @@
 /** E-posti ja parooliga konto loomine ning sisselogimine. Vastutaja: Liige 2. */
 import { getSupabase } from '@/lib/supabase';
 
-/** Loob Auth konto; nimi jääb esialgu metaandmetesse, profiilitabelit ei kasutata. */
+/** Loob Auth konto koos nimega; profiilirea loob andmebaasi signup-trigger. */
 export async function registerAccount(
   name: string,
   email: string,

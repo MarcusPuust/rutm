@@ -1,30 +1,57 @@
 /**
- * Ekraan 19: staatiline profiil näidisandmetega. Vastutaja: Liige 2.
+ * Ekraan 19: sisselogitud kasutaja profiil Supabase'ist.
  * Muutmine, pildi lisamine ja konto toimingud lisanduvad hiljem.
  */
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
 import { AppText, Avatar, Button, Card, Icon, Screen } from '@/components/ui';
-import { mockProfiles, mockTeam } from '@/mocks/data';
+import { useProfile } from '@/features/profile';
 import { colors, radius, sizes, spacing } from '@/theme';
 
-/** Kuvab disainile vastava profiili ilma päringute, õiguste või konto toiminguteta. */
+/** Kuvab profiili lugemisvaate; päringud ja laadimise olek on profile-feature'is. */
 export default function ProfileScreen() {
-  const profile = mockProfiles[0];
+  const { state, retry } = useProfile();
+  if (state.status !== 'ready') {
+    return (
+      <Screen style={[styles.screen, styles.status]}>
+        <AppText variant="title" accessibilityRole="header">
+          Profiil
+        </AppText>
+        {state.status === 'loading' ? (
+          <ActivityIndicator color={colors.ink} accessibilityLabel="Profiili laadimine" />
+        ) : (
+          <>
+            <AppText color="muted" accessibilityRole="alert">
+              {state.status === 'signed-out'
+                ? 'Oma profiili vaatamiseks logi sisse.'
+                : state.message}
+            </AppText>
+            <Button
+              label={state.status === 'signed-out' ? 'Logi sisse' : 'Proovi uuesti'}
+              onPress={state.status === 'signed-out' ? () => router.push('/login') : retry}
+            />
+          </>
+        )}
+      </Screen>
+    );
+  }
+
+  const { profile, email } = state;
   const sections = [
     {
       title: 'Minu rütm',
       rows: [
-        { label: 'Nädala eesmärk', value: `${profile.weeklyGoalDays} päeva` },
-        { label: 'Päev loeb alates', value: `${profile.minMinutes} min` },
-        { label: 'Tiim', value: mockTeam.name },
+        { label: 'Nädala eesmärk', value: `${profile.weekly_goal_days} päeva` },
+        { label: 'Päev loeb alates', value: `${profile.min_minutes} min` },
+        { label: 'Tiim', value: 'Lisandub hiljem' },
       ],
     },
     {
       title: 'Seaded',
-      // Ainult disaini näidisväärtused, mitte seadme tegelikud ühendused või õigused.
+      // Ühendamata seadeid ei esitata konto tegelike õiguste ega ühendustena.
       rows: [
-        { label: 'Terviseandmed', value: 'Apple Health' },
-        { label: 'Teavitused', value: 'Sees' },
+        { label: 'Terviseandmed', value: 'Lisandub hiljem' },
+        { label: 'Teavitused', value: 'Lisandub hiljem' },
         { label: 'Ühikud', value: 'km' },
       ],
     },
@@ -38,15 +65,18 @@ export default function ProfileScreen() {
 
       <View style={styles.identity}>
         <View>
-          <Avatar name={profile.name} imageUrl={profile.avatarUrl} size={sizes.buttonLarge * 2} />
+          {/* avatar_url on privaatne objektitee; piltide laadimine lisandub Storage'i etapis. */}
+          <Avatar name={profile.name} size={sizes.buttonLarge * 2} />
           <View style={styles.camera} pointerEvents="none">
             <Icon name="camera" size={spacing.xxl} />
           </View>
         </View>
         <View style={styles.name}>
           <AppText variant="title">{profile.name}</AppText>
-          {/* Liitumisaega mockProfiles mudelis veel pole; kuupäev pärineb disainist. */}
-          <AppText color="muted">Liitunud augustis 2026</AppText>
+          {email && <AppText color="muted">{email}</AppText>}
+          <AppText color="muted">
+            Liitunud {new Date(profile.created_at).toLocaleDateString('et-EE')}
+          </AppText>
         </View>
         <Button
           label="Lisa pilt"
@@ -99,7 +129,7 @@ export default function ProfileScreen() {
           <AppText color="danger">Kustuta konto</AppText>
         </View>
         <AppText variant="caption" color="muted" style={styles.notice}>
-          Näidisprofiil. Muutmine ja konto toimingud lisanduvad hiljem.
+          Muutmine, pildid ja konto toimingud lisanduvad hiljem.
         </AppText>
       </View>
     </Screen>
@@ -115,6 +145,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxl,
     gap: spacing.xxl,
   },
+  status: { justifyContent: 'center' },
   identity: { alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.sm },
   camera: {
     position: 'absolute',

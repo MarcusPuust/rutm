@@ -73,7 +73,7 @@ try {
       ('00000000-0000-4000-8000-000000000002', '{"full_name":"Jüri"}', '2026-02-01');
   `,
   );
-  sql(['-f', 'supabase/migrations/20261201180000_create_profiles.sql']);
+  sql(['-f', 'supabase/migrations/20261201191301_create_profiles.sql']);
   sql(['-f', 'tests/supabase-profiles.test.sql']);
   console.log('Profiilide migratsiooni, triggerite ja RLS-i testid läbisid kontrolli.');
 } finally {
