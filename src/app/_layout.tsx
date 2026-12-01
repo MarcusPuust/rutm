@@ -7,7 +7,8 @@
  *   sisse logitud, uus     -> (onboarding)/goal
  *   sisse logitud, valmis  -> (tabs) ehk "/"
  */
-import { Stack } from 'expo-router';
+import { useEffect, useRef } from 'react';
+import { Stack, router, useRootNavigationState } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
   useFonts,
@@ -25,14 +26,15 @@ configureNotifications().catch((error: unknown) => {
 });
 
 /**
- * Rakendus alustab alati menüüga ekraanigrupist (tabs).
- * Ilma selleta võtab expo-router esimese grupi tähestiku järgi – (auth)/login.
+ * Avalehe aadress jääb menüüga ekraanigrupi juurteeks "/".
  */
 export const unstable_settings = {
   anchor: '(tabs)',
 };
 
 export default function RootLayout() {
+  const navigation = useRootNavigationState();
+  const welcomeShown = useRef(false);
   const [fontsLoaded] = useFonts({
     SpaceGrotesk_500Medium,
     SpaceGrotesk_700Bold,
@@ -41,13 +43,19 @@ export default function RootLayout() {
     Inter_600SemiBold,
   });
 
+  // Suuname ainult käivitamisel, et alustusekraanilt saaks samale "/" aadressile naasta.
+  useEffect(() => {
+    if (!fontsLoaded || !navigation?.key || welcomeShown.current) return;
+    welcomeShown.current = true;
+    router.replace('/welcome');
+  }, [fontsLoaded, navigation?.key]);
+
   // Teavitusele vajutamine avab õige ekraani
   useNotificationNavigation(fontsLoaded);
 
   // Kuni fondid laevad, ei näita midagi (muidu vilksataks vale font).
   if (!fontsLoaded) return null;
 
-  // TODO (Liige 2): kontrolli sessiooni (useSession) ja suuna õigesse gruppi.
   return (
     <>
       <StatusBar style="dark" />
