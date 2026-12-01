@@ -1,10 +1,52 @@
-/**
- * Valdkond: auth
- * Vastutaja: Liige 2
- *
- * Sisselogimine, registreerimine, sessioon (useSession), väljalogimine.
- *
- * Reegel: ekraanid (src/app/) kutsuvad siit hook'e ja funktsioone,
- * aga ei räägi ise otse Supabase'iga.
- */
-export {};
+/** E-posti ja parooliga konto loomine ning sisselogimine. Vastutaja: Liige 2. */
+import { getSupabase } from '@/lib/supabase';
+
+/** Loob Auth konto; nimi jääb esialgu metaandmetesse, profiilitabelit ei kasutata. */
+export async function registerAccount(
+  name: string,
+  email: string,
+  password: string,
+): Promise<'confirmation' | 'signed-in'> {
+  const { data, error } = await getSupabase().auth.signUp({
+    email: email.trim(),
+    password,
+    options: { data: { name: name.trim() } },
+  });
+  if (error) throw error;
+  return data.session ? 'signed-in' : 'confirmation';
+}
+
+/** Logib sisse olemasoleva kontoga; parooli tühikuid ei eemaldata. */
+export async function loginAccount(email: string, password: string): Promise<void> {
+  const { data, error } = await getSupabase().auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  });
+  if (error) throw error;
+  if (!data.session) throw new Error('Sisselogimine ei tagastanud sessiooni.');
+}
+
+/** Annab eestikeelse veateate, kuvamata serveri toorvigu ega tundlikke väärtusi. */
+export function accountErrorMessage(error: unknown): string {
+  const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
+  switch (code) {
+    case 'invalid_credentials':
+      return 'E-post või parool on vale.';
+    case 'email_not_confirmed':
+      return 'Kinnita esmalt e-posti aadress. Kontrolli ka rämpsposti.';
+    case 'user_already_exists':
+    case 'email_exists':
+      return 'Selle e-postiga konto on juba olemas. Proovi sisse logida.';
+    case 'weak_password':
+      return 'Vali tugevam parool. Kasuta vähemalt 8 tähemärki.';
+    case 'email_address_invalid':
+      return 'Sisesta kehtiv e-posti aadress.';
+    case 'over_email_send_rate_limit':
+    case 'over_request_rate_limit':
+      return 'Liiga palju katseid. Oota veidi ja proovi uuesti.';
+    case 'signup_disabled':
+      return 'Registreerimine ei ole praegu lubatud.';
+    default:
+      return 'Toiming ebaõnnestus. Kontrolli ühendust ja Supabase’i seadistust ning proovi uuesti.';
+  }
+}
