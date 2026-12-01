@@ -18,8 +18,11 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-goog
 import { colors } from '@/theme';
 import { configureNotifications, useNotificationNavigation } from '@/features/notifications';
 
-// Teavituste seadistus (kuvamine ja Androidi kanalid) üks kord käivitamisel
-await configureNotifications();
+// Käivitame teavituste seadistuse (kuvamine ja Androidi kanalid) rakenduse laadimist ootama panemata.
+// Seadistuse tõrge logitakse hoiatusena ega takista rakenduse käivitumist.
+configureNotifications().catch((error: unknown) => {
+  console.warn('Teavituste seadistamine ebaõnnestus:', error);
+});
 
 /**
  * Rakendus alustab alati menüüga ekraanigrupist (tabs).
