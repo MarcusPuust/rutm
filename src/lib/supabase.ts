@@ -1,18 +1,36 @@
+/** Tüübistatud Supabase'i klient; avalik seadistus tuleb kohalikust .env failist. */
+import 'react-native-url-polyfill/auto';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createClient, processLock, type SupabaseClient } from '@supabase/supabase-js';
+import { Platform } from 'react-native';
+import type { Database } from '@/types/database';
+import { validateSupabaseConfig } from './supabase-config';
+
+let client: SupabaseClient<Database> | undefined;
+
 /**
- * Supabase'i klient – ainus koht, kus luuakse ühendus taustasüsteemiga.
- * Vastutaja: Liige 1
- *
- * Võtmed tulevad .env failist (vt .env.example). .env EI lähe Giti.
- *
- * TODO: npx expo install @supabase/supabase-js @react-native-async-storage/async-storage
- *       ja eemalda allolev kommentaar.
+ * Tagastab ühise kliendi, luues selle alles esimesel kasutamisel.
+ * Puudulik seadistus annab arusaadava vea ega katkesta veel ühendamata ekraane.
+ * Sessiooni elutsükli ja taustal värskendamise juhtimine lisandub auth-provider'isse.
  */
-// import AsyncStorage from '@react-native-async-storage/async-storage';
-// import { createClient } from '@supabase/supabase-js';
-//
-// export const supabase = createClient(
-//   process.env.EXPO_PUBLIC_SUPABASE_URL!,
-//   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!,
-//   { auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } },
-// );
-export {};
+export function getSupabase(): SupabaseClient<Database> {
+  if (client) return client;
+
+  const { url, key } = validateSupabaseConfig(
+    process.env.EXPO_PUBLIC_SUPABASE_URL,
+    process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+  );
+  const isNative = Platform.OS !== 'web';
+
+  client = createClient<Database>(url, key, {
+    auth: {
+      ...(isNative ? { storage: AsyncStorage } : {}),
+      persistSession: isNative || typeof window !== 'undefined',
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+      lock: processLock,
+    },
+  });
+
+  return client;
+}
