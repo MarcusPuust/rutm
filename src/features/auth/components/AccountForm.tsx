@@ -7,7 +7,7 @@ import { AppText, Button, Screen, ScreenHeader, TextField } from '@/components/u
 import { sizes, spacing } from '@/theme';
 import { accountErrorMessage, loginAccount, registerAccount } from '..';
 
-/** Kuvab mõlema ekraani ühised väljad, valideerimise ja päringu oleku. */
+/** Kuvab nii login/register ekraani ühised väljad, valideerimise ja päringu oleku. */
 export function AccountForm({ mode }: { mode: 'login' | 'register' }) {
   const registration = mode === 'register';
   const insets = useSafeAreaInsets();

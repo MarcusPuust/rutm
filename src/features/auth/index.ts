@@ -1,5 +1,102 @@
 /** E-posti ja parooliga konto loomine ning sisselogimine. Vastutaja: Liige 2. */
+import { useEffect, useState } from 'react';
+import { AppState, Platform } from 'react-native';
+import type { Session } from '@supabase/supabase-js';
 import { getSupabase } from '@/lib/supabase';
+
+type SessionState = {
+  session: Session | null;
+  loading: boolean;
+  error: string | null;
+};
+
+/** Taastab salvestatud sessiooni ja kuulab muutusi; kasutatakse üks kord juurpaigutuses. */
+export function useSession() {
+  const [state, setState] = useState<SessionState>({
+    session: null,
+    loading: true,
+    error: null,
+  });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    let revision = attempt;
+    const cleanups: (() => void)[] = [];
+    const fail = () => {
+      if (active) {
+        setState({
+          session: null,
+          loading: false,
+          error:
+            'Sessiooni kontrollimine ebaõnnestus. Kontrolli ühendust ja Supabase’i seadistust.',
+        });
+      }
+    };
+
+    // Ka kliendi seadistusviga käsitletakse asünkroonse alglaadimise tulemusena.
+    Promise.resolve()
+      .then(() => {
+        if (!active) return;
+        const client = getSupabase();
+        const {
+          data: { subscription },
+        } = client.auth.onAuthStateChange((event, session) => {
+          if (!active || event === 'INITIAL_SESSION') return;
+          revision += 1;
+          setState({ session, loading: false, error: null });
+        });
+        cleanups.push(() => subscription.unsubscribe());
+
+        const initialRevision = revision;
+        client.auth
+          .getSession()
+          .then(({ data, error }) => {
+            // Aeglane algpäring ei tohi uuemat sisse-/väljalogimist üle kirjutada.
+            if (!active || revision !== initialRevision) return;
+            if (error) fail();
+            else setState({ session: data.session, loading: false, error: null });
+          })
+          .catch(() => {
+            if (revision === initialRevision) fail();
+          });
+
+        if (Platform.OS !== 'web') {
+          /** Jätab brauseri värskendamise SDK-le, native'is järgib rakenduse aktiivsust. */
+          const syncRefresh = (appState: string | null | undefined) => {
+            const request =
+              appState === 'active'
+                ? client.auth.startAutoRefresh()
+                : client.auth.stopAutoRefresh();
+            request.catch(fail);
+          };
+          const listener = AppState.addEventListener('change', syncRefresh);
+          cleanups.push(() => listener.remove());
+          cleanups.push(() => {
+            client.auth.stopAutoRefresh().catch(() => {
+              // Maha võetud hook ei uuenda enam olekut.
+            });
+          });
+          syncRefresh(AppState.currentState);
+        }
+      })
+      .catch(fail);
+
+    return () => {
+      active = false;
+      revision += 1;
+      cleanups.forEach((cleanup) => cleanup());
+    };
+  }, [attempt]);
+
+  return {
+    ...state,
+    retry: () => {
+      setState({ session: null, loading: true, error: null });
+      setAttempt((value) => value + 1);
+    },
+  };
+}
 
 /** Loob Auth konto koos nimega; profiilirea loob andmebaasi signup-trigger. */
 export async function registerAccount(
@@ -24,6 +121,17 @@ export async function loginAccount(email: string, password: string): Promise<voi
   });
   if (error) throw error;
   if (!data.session) throw new Error('Sisselogimine ei tagastanud sessiooni.');
+}
+
+/** Lõpetab praeguse seadme sessiooni, jättes teiste seadmete sisselogimised alles. */
+export async function logoutAccount(): Promise<void> {
+  const client = getSupabase();
+  const { error } = await client.auth.signOut({ scope: 'local' });
+  if (error) {
+    // Local-signout võib võrguveast hoolimata juba sessiooni eemaldada.
+    const { data, error: sessionError } = await client.auth.getSession();
+    if (sessionError || data.session) throw error;
+  }
 }
 
 /** Annab eestikeelse veateate, kuvamata serveri toorvigu ega tundlikke väärtusi. */
