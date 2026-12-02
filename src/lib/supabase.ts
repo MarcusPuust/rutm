@@ -11,7 +11,7 @@ let client: SupabaseClient<Database> | undefined;
 /**
  * Tagastab ühise kliendi, luues selle alles esimesel kasutamisel.
  * Puudulik seadistus annab arusaadava vea ega katkesta veel ühendamata ekraane.
- * Sessiooni elutsükli ja taustal värskendamise juhtimine lisandub auth-provider'isse.
+ * Sessiooni elutsüklit ja native-värskendamist juhib useSession juurpaigutuses.
  */
 export function getSupabase(): SupabaseClient<Database> {
   if (client) return client;

@@ -7,8 +7,8 @@
  *   sisse logitud, uus     -> (onboarding)/goal
  *   sisse logitud, valmis  -> (tabs) ehk "/"
  */
-import { useEffect, useRef } from 'react';
-import { Stack, router, useRootNavigationState } from 'expo-router';
+import { ActivityIndicator, StyleSheet } from 'react-native';
+import { Stack, useRootNavigationState } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
   useFonts,
@@ -18,6 +18,8 @@ import {
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { colors } from '@/theme';
 import { configureNotifications, useNotificationNavigation } from '@/features/notifications';
+import { AppText, Button, Screen } from '@/components/ui';
+import { useSession } from '@/features/auth';
 
 // Käivitame teavituste seadistuse (kuvamine ja Androidi kanalid) rakenduse laadimist ootama panemata.
 // Seadistuse tõrge logitakse hoiatusena ega takista rakenduse käivitumist.
@@ -34,7 +36,7 @@ export const unstable_settings = {
 
 export default function RootLayout() {
   const navigation = useRootNavigationState();
-  const welcomeShown = useRef(false);
+  const { session, loading, error, retry } = useSession();
   const [fontsLoaded] = useFonts({
     SpaceGrotesk_500Medium,
     SpaceGrotesk_700Bold,
@@ -43,18 +45,29 @@ export default function RootLayout() {
     Inter_600SemiBold,
   });
 
-  // Suuname ainult käivitamisel, et alustusekraanilt saaks samale "/" aadressile naasta.
-  useEffect(() => {
-    if (!fontsLoaded || !navigation?.key || welcomeShown.current) return;
-    welcomeShown.current = true;
-    router.replace('/welcome');
-  }, [fontsLoaded, navigation?.key]);
+  // Kaitstud sihtkohti avame alles siis, kui sessioon ja navigatsioon on valmis.
+  useNotificationNavigation(
+    Boolean(fontsLoaded && !loading && !error && session && navigation?.key),
+  );
 
-  // Teavitusele vajutamine avab õige ekraani
-  useNotificationNavigation(fontsLoaded);
-
-  // Kuni fondid laevad, ei näita midagi (muidu vilksataks vale font).
-  if (!fontsLoaded) return null;
+  // Õiget ekraani ei valita enne fondi ja salvestatud sessiooni laadimist.
+  if (!fontsLoaded || loading) {
+    return (
+      <Screen style={styles.status}>
+        <ActivityIndicator color={colors.ink} accessibilityLabel="Sessiooni taastamine" />
+      </Screen>
+    );
+  }
+  if (error) {
+    return (
+      <Screen style={styles.status}>
+        <AppText color="danger" accessibilityRole="alert">
+          {error}
+        </AppText>
+        <Button label="Proovi uuesti" onPress={retry} />
+      </Screen>
+    );
+  }
 
   return (
     <>
@@ -62,12 +75,21 @@ export default function RootLayout() {
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
       >
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(onboarding)" />
-        {/* Salvestus avaneb täisekraanina menüü kohal */}
-        <Stack.Screen name="record" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Protected guard={Boolean(session)} redirectTo="/welcome">
+          <Stack.Screen name="(tabs)" />
+          {/* Onboarding'u lõpetamise kontroll lisandub eraldi sammus. */}
+          <Stack.Screen name="(onboarding)" />
+          <Stack.Screen name="record" options={{ presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="dev/ui" />
+        </Stack.Protected>
+        <Stack.Protected guard={!session} redirectTo="/">
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
       </Stack>
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  status: { flex: 1, justifyContent: 'center' },
+});
