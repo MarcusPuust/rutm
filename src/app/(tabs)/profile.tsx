@@ -1,25 +1,59 @@
 /**
  * Ekraan 19: sisselogitud kasutaja profiil Supabase'ist.
- * Muutmine, pildi lisamine ja konto kustutamine lisanduvad hiljem.
+ * Nime saab muuta; muud seaded, pildid ja konto kustutamine lisanduvad hiljem.
  */
 import { useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { AppText, Avatar, Button, Card, Icon, Screen } from '@/components/ui';
+import { AppText, Avatar, Button, Card, Icon, Screen, TextField } from '@/components/ui';
 import { useProfile } from '@/features/profile';
 import { logoutAccount } from '@/features/auth';
 import { colors, radius, sizes, spacing } from '@/theme';
 
-/** Kuvab profiili lugemisvaate; päringud ja laadimise olek on profile-feature'is. */
+/** Kuvab profiili ja nime muutmise vormi; päringud jäävad profile-feature'isse. */
 export default function ProfileScreen() {
-  const { state, retry } = useProfile();
+  const { state, retry, saveName } = useProfile();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const logoutPending = useRef(false);
+  const [nameEdit, setNameEdit] = useState<{ userId: string; value: string } | null>(null);
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const savePending = useRef(false);
+
+  /** Valideerib nime, salvestab selle ja jätab tõrke korral sisestuse alles. */
+  async function handleSaveName(): Promise<void> {
+    if (
+      !nameEdit ||
+      state.status !== 'ready' ||
+      state.profile.id !== nameEdit.userId ||
+      savePending.current ||
+      logoutPending.current
+    ) {
+      return;
+    }
+    const name = nameEdit.value.trim();
+    if (!name || name.length > 100) {
+      setNameError('Sisesta nimi (1–100 tähemärki).');
+      return;
+    }
+    savePending.current = true;
+    setSavingName(true);
+    setNameError(null);
+    try {
+      await saveName(name);
+      setNameEdit(null);
+    } catch {
+      setNameError('Nime salvestamine ebaõnnestus. Proovi uuesti.');
+    } finally {
+      savePending.current = false;
+      setSavingName(false);
+    }
+  }
 
   /** Väldib topeltvajutusi ja suunab alustusse alles pärast kohaliku sessiooni eemaldamist. */
   async function handleLogout(): Promise<void> {
-    if (logoutPending.current) return;
+    if (logoutPending.current || savePending.current) return;
     logoutPending.current = true;
     setLoggingOut(true);
     setLogoutError(null);
@@ -111,6 +145,58 @@ export default function ProfileScreen() {
             Liitunud {new Date(profile.created_at).toLocaleDateString('et-EE')}
           </AppText>
         </View>
+        {nameEdit?.userId === profile.id ? (
+          <View style={styles.editor}>
+            <TextField
+              label="Nimi"
+              value={nameEdit.value}
+              onChangeText={(value) => {
+                setNameEdit((current) => (current ? { ...current, value } : current));
+                setNameError(null);
+              }}
+              autoCapitalize="words"
+              autoComplete="name"
+              maxLength={100}
+              editable={!savingName}
+              error={nameError ?? undefined}
+              returnKeyType="done"
+              onSubmitEditing={() => {
+                void handleSaveName();
+              }}
+            />
+            <View style={styles.editActions}>
+              <Button
+                label={savingName ? 'Salvestan…' : 'Salvesta'}
+                onPress={() => {
+                  void handleSaveName();
+                }}
+                disabled={savingName}
+                accessibilityState={{ disabled: savingName, busy: savingName }}
+                style={styles.editButton}
+              />
+              <Button
+                label="Tühista"
+                variant="secondary"
+                onPress={() => {
+                  setNameEdit(null);
+                  setNameError(null);
+                }}
+                disabled={savingName}
+                style={styles.editButton}
+              />
+            </View>
+          </View>
+        ) : (
+          <Button
+            label="Muuda nime"
+            variant="text"
+            disabled={savingName}
+            onPress={() => {
+              setNameEdit({ userId: profile.id, value: profile.name });
+              setNameError(null);
+            }}
+          />
+        )}
         <Button
           label="Lisa pilt"
           variant="secondary"
@@ -153,6 +239,8 @@ export default function ProfileScreen() {
         <Button
           label="Logi välja"
           variant="text"
+          disabled={savingName}
+          accessibilityState={{ disabled: savingName }}
           onPress={() => {
             void handleLogout();
           }}
@@ -167,7 +255,7 @@ export default function ProfileScreen() {
           <AppText color="danger">Kustuta konto</AppText>
         </View>
         <AppText variant="caption" color="muted" style={styles.notice}>
-          Muutmine, pildid ja konto kustutamine lisanduvad hiljem.
+          Eesmärkide muutmine, pildid ja konto kustutamine lisanduvad hiljem.
         </AppText>
       </View>
     </Screen>
@@ -199,6 +287,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   name: { alignItems: 'center', gap: spacing.xs },
+  editor: { alignSelf: 'stretch', gap: spacing.md },
+  editActions: { flexDirection: 'row', gap: spacing.sm },
+  editButton: { flex: 1 },
   section: { gap: spacing.sm },
   sectionTitle: { textTransform: 'uppercase', paddingHorizontal: spacing.xs },
   settingsCard: { paddingVertical: 0 },

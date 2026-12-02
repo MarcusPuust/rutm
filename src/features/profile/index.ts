@@ -1,4 +1,4 @@
-/** Sisselogitud kasutaja profiili lugemine Supabase'ist. Vastutaja: Liige 2. */
+/** Sisselogitud kasutaja profiili lugemine ja nime salvestamine Supabase'is. */
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { isAuthSessionMissingError } from '@supabase/supabase-js';
@@ -88,5 +88,35 @@ export function useProfile() {
     }, [attempt]),
   );
 
-  return { state, retry: () => setAttempt((value) => value + 1) };
+  /** Salvestab ainult avatud profiili omaniku nime ja uuendab vaadet serveri vastusega. */
+  async function saveName(name: string): Promise<void> {
+    const trimmedName = name.trim();
+    if (!trimmedName || trimmedName.length > 100) {
+      throw new Error('Nimi peab olema 1–100 tähemärki.');
+    }
+    if (state.status !== 'ready') throw new Error('Profiil ei ole laaditud.');
+    const profileId = state.profile.id;
+    const client = getSupabase();
+    const {
+      data: { user },
+      error: authError,
+    } = await client.auth.getUser();
+    if (authError) throw authError;
+    if (!user || user.id !== profileId) throw new Error('Sisselogitud kasutaja on muutunud.');
+
+    const { data: updated, error } = await client
+      .from('profiles')
+      .update({ name: trimmedName })
+      .eq('id', profileId)
+      .select('*')
+      .single();
+    if (error) throw error;
+    setState((current) =>
+      current.status === 'ready' && current.profile.id === profileId
+        ? { ...current, profile: updated }
+        : current,
+    );
+  }
+
+  return { state, saveName, retry: () => setAttempt((value) => value + 1) };
 }
