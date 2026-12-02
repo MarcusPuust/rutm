@@ -7,4 +7,5 @@
  * Reegel: ekraanid (src/app/) kutsuvad siit hook'e ja funktsioone,
  * aga ei räägi ise otse Supabase'iga.
  */
+export * from './goal';
 export * from './permissions';
