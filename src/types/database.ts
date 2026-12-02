@@ -1,5 +1,5 @@
 /**
- * Esimese migratsiooni andmebaasileping (snake_case).
+ * Migratsioonide andmebaasileping (snake_case).
  * Rakenduse olemasolev camelCase Profile-tüüp jääb muutmata.
  * Pärast migratsiooni rakendamist saab tüübid Supabase CLI abil uuesti genereerida.
  */
@@ -39,9 +39,56 @@ export type Database = {
         };
         Relationships: [];
       };
+      /** Klient ainult loeb; muudatused käivad create_team ja join_team kaudu. */
+      teams: {
+        Row: {
+          id: string;
+          name: string;
+          invite_code: string;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      team_members: {
+        Row: {
+          team_id: string;
+          user_id: string;
+          joined_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'team_members_team_id_fkey';
+            columns: ['team_id'];
+            isOneToOne: false;
+            referencedRelation: 'teams';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_members_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      create_team: {
+        Args: { team_name: string };
+        Returns: Database['public']['Tables']['teams']['Row'];
+      };
+      /** Vead: team_not_found, team_full */
+      join_team: {
+        Args: { code: string };
+        Returns: Database['public']['Tables']['teams']['Row'];
+      };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };
@@ -49,3 +96,4 @@ export type Database = {
 
 export type ProfileRow = Database['public']['Tables']['profiles']['Row'];
 export type ProfileUpdate = Database['public']['Tables']['profiles']['Update'];
+export type TeamRow = Database['public']['Tables']['teams']['Row'];
