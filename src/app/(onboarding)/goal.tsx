@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Button, Card, Screen, ScreenHeader, StepIndicator } from '@/components/ui';
+import { saveWeeklyGoal } from '@/features/onboarding';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 const goals = [
@@ -15,8 +16,22 @@ const goals = [
 const weekDays = [1, 2, 3, 4, 5, 6, 7];
 
 export default function GoalScreen() {
-  // TODO: salvestada valik profiili (weekly_goal_days).
   const [selected, setSelected] = useState(goals[1]);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function next() {
+    setSaving(true);
+    setFailed(false);
+    try {
+      await saveWeeklyGoal(selected.days);
+      router.push('/location');
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <Screen scroll style={styles.screen}>
@@ -38,6 +53,7 @@ export default function GoalScreen() {
               accessibilityRole="radio"
               accessibilityLabel={`${goal.days} päeva, ${goal.label}`}
               accessibilityState={{ checked: active }}
+              disabled={saving}
               onPress={() => setSelected(goal)}
               style={[styles.option, active && styles.optionActive]}
             >
@@ -60,7 +76,17 @@ export default function GoalScreen() {
       </Card>
 
       <View style={styles.spacer} />
-      <Button label="Edasi" onPress={() => router.push('/location')} />
+      {failed && (
+        <AppText color="danger" accessibilityRole="alert">
+          Eesmärgi salvestamine ebaõnnestus. Kontrolli ühendust ja proovi uuesti.
+        </AppText>
+      )}
+      <Button
+        label={saving ? 'Palun oota…' : 'Edasi'}
+        onPress={next}
+        disabled={saving}
+        style={saving && styles.disabled}
+      />
     </Screen>
   );
 }
@@ -97,4 +123,5 @@ const styles = StyleSheet.create({
   dayFilled: { opacity: 1, borderWidth: 0, backgroundColor: colors.accent },
   note: { lineHeight: 21 },
   spacer: { flex: 1 },
+  disabled: { opacity: 0.5 },
 });
