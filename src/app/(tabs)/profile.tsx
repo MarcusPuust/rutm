@@ -1,16 +1,48 @@
 /**
  * Ekraan 19: sisselogitud kasutaja profiil Supabase'ist.
- * Muutmine, pildi lisamine ja konto toimingud lisanduvad hiljem.
+ * Muutmine, pildi lisamine ja konto kustutamine lisanduvad hiljem.
  */
+import { useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { AppText, Avatar, Button, Card, Icon, Screen } from '@/components/ui';
 import { useProfile } from '@/features/profile';
+import { logoutAccount } from '@/features/auth';
 import { colors, radius, sizes, spacing } from '@/theme';
 
 /** Kuvab profiili lugemisvaate; päringud ja laadimise olek on profile-feature'is. */
 export default function ProfileScreen() {
   const { state, retry } = useProfile();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const logoutPending = useRef(false);
+
+  /** Väldib topeltvajutusi ja suunab alustusse alles pärast kohaliku sessiooni eemaldamist. */
+  async function handleLogout(): Promise<void> {
+    if (logoutPending.current) return;
+    logoutPending.current = true;
+    setLoggingOut(true);
+    setLogoutError(null);
+    try {
+      await logoutAccount();
+      router.replace('/welcome');
+    } catch {
+      setLogoutError('Väljalogimine ebaõnnestus. Palun proovi uuesti.');
+    } finally {
+      logoutPending.current = false;
+      setLoggingOut(false);
+    }
+  }
+
+  if (loggingOut) {
+    return (
+      <Screen style={[styles.screen, styles.status]}>
+        <ActivityIndicator color={colors.ink} accessibilityLabel="Väljalogimine" />
+        <AppText>Logime välja…</AppText>
+      </Screen>
+    );
+  }
+
   if (state.status !== 'ready') {
     return (
       <Screen style={[styles.screen, styles.status]}>
@@ -22,9 +54,10 @@ export default function ProfileScreen() {
         ) : (
           <>
             <AppText color="muted" accessibilityRole="alert">
-              {state.status === 'signed-out'
-                ? 'Oma profiili vaatamiseks logi sisse.'
-                : state.message}
+              {logoutError ??
+                (state.status === 'signed-out'
+                  ? 'Oma profiili vaatamiseks logi sisse.'
+                  : state.message)}
             </AppText>
             <Button
               label={state.status === 'signed-out' ? 'Logi sisse' : 'Proovi uuesti'}
@@ -112,12 +145,17 @@ export default function ProfileScreen() {
       ))}
 
       <View style={styles.account}>
+        {logoutError && (
+          <AppText color="danger" accessibilityRole="alert">
+            {logoutError}
+          </AppText>
+        )}
         <Button
           label="Logi välja"
           variant="text"
-          disabled
-          accessibilityState={{ disabled: true }}
-          style={styles.disabled}
+          onPress={() => {
+            void handleLogout();
+          }}
         />
         <View
           accessible
@@ -129,7 +167,7 @@ export default function ProfileScreen() {
           <AppText color="danger">Kustuta konto</AppText>
         </View>
         <AppText variant="caption" color="muted" style={styles.notice}>
-          Muutmine, pildid ja konto toimingud lisanduvad hiljem.
+          Muutmine, pildid ja konto kustutamine lisanduvad hiljem.
         </AppText>
       </View>
     </Screen>

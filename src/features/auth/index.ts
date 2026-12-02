@@ -26,6 +26,17 @@ export async function loginAccount(email: string, password: string): Promise<voi
   if (!data.session) throw new Error('Sisselogimine ei tagastanud sessiooni.');
 }
 
+/** Lõpetab praeguse seadme sessiooni, jättes teiste seadmete sisselogimised alles. */
+export async function logoutAccount(): Promise<void> {
+  const client = getSupabase();
+  const { error } = await client.auth.signOut({ scope: 'local' });
+  if (error) {
+    // Local-signout võib võrguveast hoolimata juba sessiooni eemaldada.
+    const { data, error: sessionError } = await client.auth.getSession();
+    if (sessionError || data.session) throw error;
+  }
+}
+
 /** Annab eestikeelse veateate, kuvamata serveri toorvigu ega tundlikke väärtusi. */
 export function accountErrorMessage(error: unknown): string {
   const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
