@@ -27,7 +27,7 @@ export function getSupabase(): SupabaseClient<Database> {
       ...(isNative ? { storage: AsyncStorage } : {}),
       persistSession: isNative || typeof window !== 'undefined',
       autoRefreshToken: true,
-      detectSessionInUrl: false,
+      detectSessionInUrl: !isNative,
       lock: processLock,
     },
   });

@@ -32,7 +32,8 @@
         {
           "locationWhenInUsePermission": "Rütm kasutab asukohta, et trenni ajal distantsi ja marsruuti salvestada."
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true
