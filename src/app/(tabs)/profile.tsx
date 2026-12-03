@@ -1,13 +1,13 @@
 /**
  * Ekraan 19: sisselogitud kasutaja profiil Supabase'ist.
- * Nime saab muuta; muud seaded, pildid ja konto kustutamine lisanduvad hiljem.
+ * Nime saab muuta ja konto kustutada; muud seaded ning pildid lisanduvad hiljem.
  */
 import { useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { AppText, Avatar, Button, Card, Icon, Screen, TextField } from '@/components/ui';
 import { useProfile } from '@/features/profile';
-import { logoutAccount } from '@/features/auth';
+import { deleteAccount, logoutAccount } from '@/features/auth';
 import { colors, radius, sizes, spacing } from '@/theme';
 
 /** Kuvab profiili ja nime muutmise vormi; päringud jäävad profile-feature'isse. */
@@ -20,6 +20,9 @@ export default function ProfileScreen() {
   const [savingName, setSavingName] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
   const savePending = useRef(false);
+  const [deletion, setDeletion] = useState<'idle' | 'confirm' | 'pending' | 'deleted'>('idle');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deletePending = useRef(false);
 
   /** Valideerib nime, salvestab selle ja jätab tõrke korral sisestuse alles. */
   async function handleSaveName(): Promise<void> {
@@ -28,7 +31,8 @@ export default function ProfileScreen() {
       state.status !== 'ready' ||
       state.profile.id !== nameEdit.userId ||
       savePending.current ||
-      logoutPending.current
+      logoutPending.current ||
+      deletePending.current
     ) {
       return;
     }
@@ -51,9 +55,41 @@ export default function ProfileScreen() {
     }
   }
 
+  /** Pärast serveri kinnitust ei proovita kontot uuesti kustutada, vaid ainult välja logida. */
+  async function handleDeleteAccount(): Promise<void> {
+    if (
+      deletion !== 'confirm' ||
+      deletePending.current ||
+      savePending.current ||
+      logoutPending.current
+    ) {
+      return;
+    }
+    deletePending.current = true;
+    setDeletion('pending');
+    setDeleteError(null);
+    let deleted = false;
+    try {
+      await deleteAccount();
+      deleted = true;
+      setDeletion('deleted');
+      await logoutAccount();
+      router.replace('/welcome');
+    } catch {
+      if (deleted) {
+        setDeleteError('Konto on kustutatud. Sessiooni sulgemiseks proovi välja logida.');
+      } else {
+        setDeletion('confirm');
+        setDeleteError('Konto kustutamist ei õnnestunud kinnitada. Proovi uuesti.');
+      }
+    } finally {
+      deletePending.current = false;
+    }
+  }
+
   /** Väldib topeltvajutusi ja suunab alustusse alles pärast kohaliku sessiooni eemaldamist. */
   async function handleLogout(): Promise<void> {
-    if (logoutPending.current || savePending.current) return;
+    if (logoutPending.current || savePending.current || deletePending.current) return;
     logoutPending.current = true;
     setLoggingOut(true);
     setLogoutError(null);
@@ -66,6 +102,30 @@ export default function ProfileScreen() {
       logoutPending.current = false;
       setLoggingOut(false);
     }
+  }
+
+  if (deletion === 'pending' || deletion === 'deleted') {
+    return (
+      <Screen style={[styles.screen, styles.status]}>
+        <AppText variant="title" accessibilityRole="header">
+          {deletion === 'deleted' ? 'Konto on kustutatud' : 'Kustutame konto…'}
+        </AppText>
+        {deleteError || logoutError ? (
+          <>
+            <AppText color="danger" accessibilityRole="alert">
+              {logoutError ?? deleteError}
+            </AppText>
+            <Button
+              label={loggingOut ? 'Logime välja…' : 'Logi välja'}
+              disabled={loggingOut}
+              onPress={() => void handleLogout()}
+            />
+          </>
+        ) : (
+          <ActivityIndicator color={colors.ink} accessibilityLabel="Konto kustutamine" />
+        )}
+      </Screen>
+    );
   }
 
   if (loggingOut) {
@@ -245,17 +305,49 @@ export default function ProfileScreen() {
             void handleLogout();
           }}
         />
-        <View
-          accessible
-          accessibilityRole="button"
-          accessibilityLabel="Kustuta konto"
-          accessibilityState={{ disabled: true }}
-          style={[styles.deleteAccount, styles.disabled]}
-        >
-          <AppText color="danger">Kustuta konto</AppText>
-        </View>
+        {deletion === 'confirm' ? (
+          <Card style={styles.account}>
+            <AppText color="danger" variant="heading">
+              Kas kustutad konto jäädavalt?
+            </AppText>
+            <AppText>
+              Sinu konto ja profiil kustutatakse. Seda toimingut ei saa tagasi võtta.
+            </AppText>
+            {deleteError && (
+              <AppText color="danger" accessibilityRole="alert">
+                {deleteError}
+              </AppText>
+            )}
+            <Button
+              label="Jah, kustuta konto"
+              variant="dark"
+              disabled={savingName}
+              onPress={() => void handleDeleteAccount()}
+            />
+            <Button
+              label="Tühista"
+              variant="secondary"
+              onPress={() => {
+                setDeletion('idle');
+                setDeleteError(null);
+              }}
+            />
+          </Card>
+        ) : (
+          <Button
+            label="Kustuta konto"
+            variant="text"
+            disabled={savingName}
+            accessibilityState={{ disabled: savingName }}
+            onPress={() => {
+              setLogoutError(null);
+              setDeleteError(null);
+              setDeletion('confirm');
+            }}
+          />
+        )}
         <AppText variant="caption" color="muted" style={styles.notice}>
-          Eesmärkide muutmine, pildid ja konto kustutamine lisanduvad hiljem.
+          Eesmärkide muutmine ja pildid lisanduvad hiljem.
         </AppText>
       </View>
     </Screen>
@@ -306,7 +398,6 @@ const styles = StyleSheet.create({
   rowValue: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   valueText: { flex: 1, textAlign: 'right' },
   account: { gap: spacing.sm },
-  deleteAccount: { minHeight: sizes.touch, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.5 },
   notice: { textAlign: 'center', paddingTop: spacing.sm },
 });
