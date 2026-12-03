@@ -6,13 +6,14 @@
  *   <Avatar name="Kadri" />                                  – esitäht
  *   <Avatar name="Marcus" imageUrl={profile.avatarUrl} size={120} />
  */
+import { useState } from 'react';
 import { Image, View, StyleSheet } from 'react-native';
 import { avatarColors, colors } from '@/theme';
 import { AppText } from './AppText';
 
 type Props = {
   name: string;
-  /** Profiilipildi aadress (Supabase Storage). Puudub → näidatakse esitähte. */
+  /** Profiilipildi aadress. Puuduva või vigase pildi asemel näidatakse esitähte. */
   imageUrl?: string | null;
   /** Läbimõõt punktides, vaikimisi 40 */
   size?: number;
@@ -26,10 +27,18 @@ function colorFor(name: string) {
 }
 
 export function Avatar({ name, imageUrl, size = 40 }: Props) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const circle = { width: size, height: size, borderRadius: size / 2 };
 
-  if (imageUrl) {
-    return <Image source={{ uri: imageUrl }} style={circle} accessibilityLabel={name} />;
+  if (imageUrl && imageUrl !== failedUrl) {
+    return (
+      <Image
+        source={{ uri: imageUrl }}
+        style={circle}
+        accessibilityLabel={name}
+        onError={() => setFailedUrl(imageUrl)}
+      />
+    );
   }
 
   return (

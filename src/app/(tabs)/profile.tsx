@@ -1,25 +1,131 @@
 /**
  * Ekraan 19: sisselogitud kasutaja profiil Supabase'ist.
- * Muutmine, pildi lisamine ja konto kustutamine lisanduvad hiljem.
+ * Nime ja pilti saab muuta ning konto kustutada; muud seaded lisanduvad hiljem.
  */
 import { useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { AppText, Avatar, Button, Card, Icon, Screen } from '@/components/ui';
+import { AppText, Avatar, Button, Card, Icon, Screen, TextField } from '@/components/ui';
 import { useProfile } from '@/features/profile';
-import { logoutAccount } from '@/features/auth';
+import { deleteAccount, logoutAccount } from '@/features/auth';
 import { colors, radius, sizes, spacing } from '@/theme';
 
-/** Kuvab profiili lugemisvaate; päringud ja laadimise olek on profile-feature'is. */
+/** Kuvab profiili ja nime muutmise vormi; päringud jäävad profile-feature'isse. */
 export default function ProfileScreen() {
-  const { state, retry } = useProfile();
+  const { state, retry, saveName, pickAndSaveAvatar } = useProfile();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const logoutPending = useRef(false);
+  const [nameEdit, setNameEdit] = useState<{ userId: string; value: string } | null>(null);
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const savePending = useRef(false);
+  const [deletion, setDeletion] = useState<'idle' | 'confirm' | 'pending' | 'deleted'>('idle');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deletePending = useRef(false);
+  const [savingAvatar, setSavingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const avatarPending = useRef(false);
+  const editing = savingName || savingAvatar;
+
+  /** Hoidub teistest kontotoimingutest, kuni fotovalik ja üleslaadimine on lõppenud. */
+  async function handlePickAvatar(): Promise<void> {
+    if (
+      avatarPending.current ||
+      savePending.current ||
+      logoutPending.current ||
+      deletePending.current
+    ) {
+      return;
+    }
+    avatarPending.current = true;
+    setSavingAvatar(true);
+    setAvatarError(null);
+    try {
+      await pickAndSaveAvatar();
+    } catch {
+      setAvatarError('Pildi salvestamine ebaõnnestus. Kontrolli ühendust ja proovi teise pildiga.');
+    } finally {
+      avatarPending.current = false;
+      setSavingAvatar(false);
+    }
+  }
+
+  /** Valideerib nime, salvestab selle ja jätab tõrke korral sisestuse alles. */
+  async function handleSaveName(): Promise<void> {
+    if (
+      !nameEdit ||
+      state.status !== 'ready' ||
+      state.profile.id !== nameEdit.userId ||
+      savePending.current ||
+      logoutPending.current ||
+      deletePending.current ||
+      avatarPending.current
+    ) {
+      return;
+    }
+    const name = nameEdit.value.trim();
+    if (!name || name.length > 100) {
+      setNameError('Sisesta nimi (1–100 tähemärki).');
+      return;
+    }
+    savePending.current = true;
+    setSavingName(true);
+    setNameError(null);
+    try {
+      await saveName(name);
+      setNameEdit(null);
+    } catch {
+      setNameError('Nime salvestamine ebaõnnestus. Proovi uuesti.');
+    } finally {
+      savePending.current = false;
+      setSavingName(false);
+    }
+  }
+
+  /** Pärast serveri kinnitust ei proovita kontot uuesti kustutada, vaid ainult välja logida. */
+  async function handleDeleteAccount(): Promise<void> {
+    if (
+      deletion !== 'confirm' ||
+      deletePending.current ||
+      savePending.current ||
+      logoutPending.current ||
+      avatarPending.current
+    ) {
+      return;
+    }
+    deletePending.current = true;
+    setDeletion('pending');
+    setDeleteError(null);
+    let deleted = false;
+    try {
+      await deleteAccount();
+      deleted = true;
+      setDeletion('deleted');
+      await logoutAccount();
+      router.replace('/welcome');
+    } catch {
+      if (deleted) {
+        setDeleteError('Konto on kustutatud. Sessiooni sulgemiseks proovi välja logida.');
+      } else {
+        setDeletion('confirm');
+        setDeleteError('Konto kustutamist ei õnnestunud kinnitada. Proovi uuesti.');
+      }
+    } finally {
+      deletePending.current = false;
+    }
+  }
 
   /** Väldib topeltvajutusi ja suunab alustusse alles pärast kohaliku sessiooni eemaldamist. */
   async function handleLogout(): Promise<void> {
-    if (logoutPending.current) return;
+    if (
+      logoutPending.current ||
+      savePending.current ||
+      deletePending.current ||
+      avatarPending.current
+    ) {
+      return;
+    }
     logoutPending.current = true;
     setLoggingOut(true);
     setLogoutError(null);
@@ -32,6 +138,30 @@ export default function ProfileScreen() {
       logoutPending.current = false;
       setLoggingOut(false);
     }
+  }
+
+  if (deletion === 'pending' || deletion === 'deleted') {
+    return (
+      <Screen style={[styles.screen, styles.status]}>
+        <AppText variant="title" accessibilityRole="header">
+          {deletion === 'deleted' ? 'Konto on kustutatud' : 'Kustutame konto…'}
+        </AppText>
+        {deleteError || logoutError ? (
+          <>
+            <AppText color="danger" accessibilityRole="alert">
+              {logoutError ?? deleteError}
+            </AppText>
+            <Button
+              label={loggingOut ? 'Logime välja…' : 'Logi välja'}
+              disabled={loggingOut}
+              onPress={() => void handleLogout()}
+            />
+          </>
+        ) : (
+          <ActivityIndicator color={colors.ink} accessibilityLabel="Konto kustutamine" />
+        )}
+      </Screen>
+    );
   }
 
   if (loggingOut) {
@@ -69,7 +199,7 @@ export default function ProfileScreen() {
     );
   }
 
-  const { profile, email } = state;
+  const { profile, email, avatarUrl } = state;
   const sections = [
     {
       title: 'Minu rütm',
@@ -98,8 +228,7 @@ export default function ProfileScreen() {
 
       <View style={styles.identity}>
         <View>
-          {/* avatar_url on privaatne objektitee; piltide laadimine lisandub Storage'i etapis. */}
-          <Avatar name={profile.name} size={sizes.buttonLarge * 2} />
+          <Avatar name={profile.name} imageUrl={avatarUrl} size={sizes.buttonLarge * 2} />
           <View style={styles.camera} pointerEvents="none">
             <Icon name="camera" size={spacing.xxl} />
           </View>
@@ -111,13 +240,71 @@ export default function ProfileScreen() {
             Liitunud {new Date(profile.created_at).toLocaleDateString('et-EE')}
           </AppText>
         </View>
+        {nameEdit?.userId === profile.id ? (
+          <View style={styles.editor}>
+            <TextField
+              label="Nimi"
+              value={nameEdit.value}
+              onChangeText={(value) => {
+                setNameEdit((current) => (current ? { ...current, value } : current));
+                setNameError(null);
+              }}
+              autoCapitalize="words"
+              autoComplete="name"
+              maxLength={100}
+              editable={!editing}
+              error={nameError ?? undefined}
+              returnKeyType="done"
+              onSubmitEditing={() => {
+                void handleSaveName();
+              }}
+            />
+            <View style={styles.editActions}>
+              <Button
+                label={savingName ? 'Salvestan…' : 'Salvesta'}
+                onPress={() => {
+                  void handleSaveName();
+                }}
+                disabled={editing}
+                accessibilityState={{ disabled: editing, busy: savingName }}
+                style={styles.editButton}
+              />
+              <Button
+                label="Tühista"
+                variant="secondary"
+                onPress={() => {
+                  setNameEdit(null);
+                  setNameError(null);
+                }}
+                disabled={editing}
+                style={styles.editButton}
+              />
+            </View>
+          </View>
+        ) : (
+          <Button
+            label="Muuda nime"
+            variant="text"
+            disabled={editing}
+            onPress={() => {
+              setNameEdit({ userId: profile.id, value: profile.name });
+              setNameError(null);
+            }}
+          />
+        )}
         <Button
-          label="Lisa pilt"
+          label={savingAvatar ? 'Salvestan pilti…' : avatarUrl ? 'Muuda pilti' : 'Lisa pilt'}
           variant="secondary"
-          disabled
-          accessibilityState={{ disabled: true }}
-          style={styles.disabled}
+          onPress={() => void handlePickAvatar()}
+          disabled={editing}
+          accessibilityState={{ disabled: editing, busy: savingAvatar }}
+          style={editing && styles.disabled}
         />
+        {avatarError && (
+          <AppText color="danger" accessibilityRole="alert">
+            {avatarError}
+          </AppText>
+        )}
       </View>
 
       {sections.map((section) => (
@@ -153,21 +340,56 @@ export default function ProfileScreen() {
         <Button
           label="Logi välja"
           variant="text"
+          disabled={editing}
+          accessibilityState={{ disabled: editing }}
           onPress={() => {
             void handleLogout();
           }}
         />
-        <View
-          accessible
-          accessibilityRole="button"
-          accessibilityLabel="Kustuta konto"
-          accessibilityState={{ disabled: true }}
-          style={[styles.deleteAccount, styles.disabled]}
-        >
-          <AppText color="danger">Kustuta konto</AppText>
-        </View>
+        {deletion === 'confirm' ? (
+          <Card style={styles.account}>
+            <AppText color="danger" variant="heading">
+              Kas kustutad konto jäädavalt?
+            </AppText>
+            <AppText>
+              Sinu konto, profiil ja üles laaditud profiilipilt kustutatakse. Seda toimingut ei saa
+              tagasi võtta.
+            </AppText>
+            {deleteError && (
+              <AppText color="danger" accessibilityRole="alert">
+                {deleteError}
+              </AppText>
+            )}
+            <Button
+              label="Jah, kustuta konto"
+              variant="dark"
+              disabled={editing}
+              onPress={() => void handleDeleteAccount()}
+            />
+            <Button
+              label="Tühista"
+              variant="secondary"
+              onPress={() => {
+                setDeletion('idle');
+                setDeleteError(null);
+              }}
+            />
+          </Card>
+        ) : (
+          <Button
+            label="Kustuta konto"
+            variant="text"
+            disabled={editing}
+            accessibilityState={{ disabled: editing }}
+            onPress={() => {
+              setLogoutError(null);
+              setDeleteError(null);
+              setDeletion('confirm');
+            }}
+          />
+        )}
         <AppText variant="caption" color="muted" style={styles.notice}>
-          Muutmine, pildid ja konto kustutamine lisanduvad hiljem.
+          Eesmärkide muutmine lisandub hiljem.
         </AppText>
       </View>
     </Screen>
@@ -199,6 +421,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   name: { alignItems: 'center', gap: spacing.xs },
+  editor: { alignSelf: 'stretch', gap: spacing.md },
+  editActions: { flexDirection: 'row', gap: spacing.sm },
+  editButton: { flex: 1 },
   section: { gap: spacing.sm },
   sectionTitle: { textTransform: 'uppercase', paddingHorizontal: spacing.xs },
   settingsCard: { paddingVertical: 0 },
@@ -215,7 +440,6 @@ const styles = StyleSheet.create({
   rowValue: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   valueText: { flex: 1, textAlign: 'right' },
   account: { gap: spacing.sm },
-  deleteAccount: { minHeight: sizes.touch, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.5 },
   notice: { textAlign: 'center', paddingTop: spacing.sm },
 });

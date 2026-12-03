@@ -1,13 +1,33 @@
-/** Ekraan 1: Alustus. E-posti nupud avavad konto loomise või sisselogimise vormi. */
+/** Ekraan 1: Alustus. Google'i ja e-posti kaudu sisselogimine. */
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button, Screen } from '@/components/ui';
 import { colors, spacing, sizes } from '@/theme';
+import { accountErrorMessage, loginWithGoogle } from '@/features/auth';
 
-/** Apple/Google ja foto lisanduvad hiljem; praegu saab jätkata e-postiga. */
+/** Apple ja foto lisanduvad hiljem. */
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submitting = useRef(false);
+
+  async function signInWithGoogle(): Promise<void> {
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await loginWithGoogle();
+    } catch (cause) {
+      setError(accountErrorMessage(cause));
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
 
   return (
     <Screen scroll style={[styles.screen, { paddingBottom: insets.bottom + spacing.xxl }]}>
@@ -29,18 +49,29 @@ export default function WelcomeScreen() {
           style={styles.disabled}
         />
         <Button
-          label="Jätka Google’iga"
+          label={busy ? 'Palun oota…' : 'Jätka Google’iga'}
           variant="secondary"
-          style={[styles.google, styles.disabled]}
-          disabled
-          accessibilityState={{ disabled: true }}
+          style={[styles.google, busy && styles.disabled]}
+          onPress={() => void signInWithGoogle()}
+          disabled={busy}
+          accessibilityState={{ disabled: busy, busy }}
         />
-        <Button label="Registreeru e-postiga" onPress={() => router.push('/register')} />
+        {error && (
+          <AppText color="danger" accessibilityRole="alert">
+            {error}
+          </AppText>
+        )}
+        <Button
+          label="Registreeru e-postiga"
+          disabled={busy}
+          onPress={() => router.push('/register')}
+        />
       </View>
 
       <Button
         label="Konto juba olemas? Logi sisse"
         variant="text"
+        disabled={busy}
         onPress={() => router.push('/login')}
       />
 

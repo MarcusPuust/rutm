@@ -43,6 +43,8 @@ yarn-error.*
 # --- Rütm lisad ---
 # Saladused: .env EI lähe Giti (mall on .env.example)
 .env
+# Supabase CLI kohalik vahemälu
+supabase/.temp/
 # Buildid
 *.apk
 *.aab

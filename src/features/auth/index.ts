@@ -1,6 +1,8 @@
-/** E-posti ja parooliga konto loomine ning sisselogimine. Vastutaja: Liige 2. */
+/** Konto loomine, sisselogimine ja sessiooni haldus. Vastutaja: Liige 2. */
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import type { Session } from '@supabase/supabase-js';
 import { getSupabase } from '@/lib/supabase';
 
@@ -123,6 +125,56 @@ export async function loginAccount(email: string, password: string): Promise<voi
   if (!data.session) throw new Error('Sisselogimine ei tagastanud sessiooni.');
 }
 
+/** Avab Google'i sisselogimise; brauseris taastab sessiooni SDK, mobiilis tagastuslink. */
+export async function loginWithGoogle(): Promise<void> {
+  const isNative = Platform.OS !== 'web';
+  const redirectTo = Linking.createURL('welcome');
+  if (isNative && !redirectTo.startsWith('rutm://')) {
+    throw Object.assign(new Error('Google login requires an app build.'), {
+      code: 'development_build_required',
+    });
+  }
+
+  const client = getSupabase();
+  const { data, error } = await client.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo, skipBrowserRedirect: isNative },
+  });
+  if (error) throw error;
+  if (!isNative) return;
+  if (!data.url) throw new Error('Google OAuth URL is missing.');
+
+  const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+  // Brauseri sulgemine või katkestamine ei ole sisselogimisviga.
+  if (result.type !== 'success') return;
+
+  const callback = new URL(result.url);
+  const params = new URLSearchParams(callback.hash.slice(1) || callback.search.slice(1));
+  if (params.has('error') || params.has('error_code')) {
+    throw new Error('Google OAuth failed.');
+  }
+  const accessToken = params.get('access_token');
+  const refreshToken = params.get('refresh_token');
+  if (!accessToken || !refreshToken) {
+    throw new Error('Google OAuth session is missing.');
+  }
+  const { error: sessionError } = await client.auth.setSession({
+    access_token: accessToken,
+    refresh_token: refreshToken,
+  });
+  if (sessionError) throw sessionError;
+}
+
+/** Kustutab serveris ainult praeguse kasutaja konto; sessioon eemaldatakse eraldi. */
+export async function deleteAccount(): Promise<void> {
+  const result = await getSupabase().functions.invoke<{ deleted: boolean }>('delete-account', {
+    method: 'POST',
+  });
+  const error: unknown = result.error;
+  if (error) throw error;
+  if (result.data?.deleted !== true) throw new Error('Konto kustutamist ei kinnitatud.');
+}
+
 /** Lõpetab praeguse seadme sessiooni, jättes teiste seadmete sisselogimised alles. */
 export async function logoutAccount(): Promise<void> {
   const client = getSupabase();
@@ -138,6 +190,8 @@ export async function logoutAccount(): Promise<void> {
 export function accountErrorMessage(error: unknown): string {
   const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
   switch (code) {
+    case 'development_build_required':
+      return 'Google’iga sisselogimiseks kasuta rakenduse arendusversiooni või veebiversiooni, mitte Expo Go’d.';
     case 'invalid_credentials':
       return 'E-post või parool on vale.';
     case 'email_not_confirmed':
