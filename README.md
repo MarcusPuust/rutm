@@ -305,6 +305,42 @@ APK paigaldamine: laadi fail telefoni → ava → luba "tundmatutest allikatest"
 
 ---
 
+## Tiim ja voog (Liige 6)
+
+Ekraanid 16 **Tiim – ülevaade**, 17 **Voog** ja 18 **Voo postitus**. Loogika on kaustas `src/features/team/`.
+
+<p>
+  <img src="docs/screenshots/16-tiim-ulevaade.png" width="240" alt="Tiim – ülevaade" />
+  <img src="docs/screenshots/17-tiim-voog.png" width="240" alt="Tiim – voog" />
+  <img src="docs/screenshots/18-voo-postitus.png" width="240" alt="Voo postitus" />
+</p>
+
+| Fail | Mida teeb |
+|---|---|
+| `progress.ts` | tiimi nädal, tiimi rütm, "nädal lõpeb …", müksu reeglid |
+| `feed.ts` | voo reeglid ja tekstid: pealkiri, aeg, hoo andjad, hoo lisamine/eemaldamine |
+| `hooks.ts` | `useTeamOverview()`, `useTeamFeed()`, `useFeedPost(id)` – ekraanid kutsuvad ainult neid |
+| `useCurrentTeam.ts` | kasutaja tiim ja liikmed Supabase'ist (`teams`, `team_members`, `profiles`) |
+| `mockRepository.ts` | ajutine andmeallikas mälus (hood, müksud) |
+| `components/` | `TeamHeader`, `TeamWeekCard`, `MemberRow`, `FeedCard`, `TeamStatusView` |
+
+**Reeglid**
+
+- **Tiimi nädal** = liikmete aktiivsete päevade summa / liikmete eesmärkide summa. Iga liikme panus on piiratud tema eesmärgiga, et üks inimene ei saaks teiste osa ära teha.
+- **Tiimi rütm** = mitu nädalat järjest on *kõik* liikmed oma eesmärgi täitnud. Pooleliolev nädal rütmi ei katkesta.
+- **Müksa** on nähtav tiimikaaslasel, kelle nädal pole veel täis. Ühte inimest saab müksata kord päevas.
+- **Voos** on tiimiga jagatud trennid viimase 14 päeva jooksul. Jagamata trenn läheb nädala arvesse, aga voos seda ei näe.
+- **Hoog** on lüliti: teine vajutus võtab hoo tagasi. Oma trennile hoogu anda ei saa.
+- "Voog 3" näitab tiimikaaslaste uusi postitusi pärast viimast voo vaatamist.
+
+**Andmed.** Tiim, liikmed ja nende nädala eesmärgid tulevad Supabase'ist. Kui kasutaja on mitmes tiimis, näidatakse vanimat. Sinu enda trennid tulevad Liige 5 andmeallikast. Tiimikaaslaste trenne veel ei näe, sest tabelit `activities` pole. Hood ja müksud on seni mälus (`mockRepository.ts`) ja kaovad rakenduse taaskäivitamisel. Kui tabelid `activities`, `reactions` ja `nudges` on olemas, tuleb asendada ainult see fail ja trennide allikas failis `hooks.ts`. Hoo ja müksu teavituse saadab siis saajale server (`features/notifications/team.ts`).
+
+Ekraanipildid on tehtud näidisandmetega (Kadri ja Tõnis on näidisinimesed).
+
+**Testid:** `node --test tests/team.test.cjs`
+
+---
+
 ## 9. Tegijad
 
 | Liige | Nimi | Osa | Ekraanid |
