@@ -33,7 +33,15 @@
           "locationWhenInUsePermission": "Rütm kasutab asukohta, et trenni ajal distantsi ja marsruuti salvestada."
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Rütm kasutab sinu valitud fotot profiilipildina.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -1,6 +1,6 @@
 /**
  * Ekraan 19: sisselogitud kasutaja profiil Supabase'ist.
- * Nime saab muuta ja konto kustutada; muud seaded ning pildid lisanduvad hiljem.
+ * Nime ja pilti saab muuta ning konto kustutada; muud seaded lisanduvad hiljem.
  */
 import { useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -12,7 +12,7 @@ import { colors, radius, sizes, spacing } from '@/theme';
 
 /** Kuvab profiili ja nime muutmise vormi; päringud jäävad profile-feature'isse. */
 export default function ProfileScreen() {
-  const { state, retry, saveName } = useProfile();
+  const { state, retry, saveName, pickAndSaveAvatar } = useProfile();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const logoutPending = useRef(false);
@@ -23,6 +23,33 @@ export default function ProfileScreen() {
   const [deletion, setDeletion] = useState<'idle' | 'confirm' | 'pending' | 'deleted'>('idle');
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const deletePending = useRef(false);
+  const [savingAvatar, setSavingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const avatarPending = useRef(false);
+  const editing = savingName || savingAvatar;
+
+  /** Hoidub teistest kontotoimingutest, kuni fotovalik ja üleslaadimine on lõppenud. */
+  async function handlePickAvatar(): Promise<void> {
+    if (
+      avatarPending.current ||
+      savePending.current ||
+      logoutPending.current ||
+      deletePending.current
+    ) {
+      return;
+    }
+    avatarPending.current = true;
+    setSavingAvatar(true);
+    setAvatarError(null);
+    try {
+      await pickAndSaveAvatar();
+    } catch {
+      setAvatarError('Pildi salvestamine ebaõnnestus. Kontrolli ühendust ja proovi teise pildiga.');
+    } finally {
+      avatarPending.current = false;
+      setSavingAvatar(false);
+    }
+  }
 
   /** Valideerib nime, salvestab selle ja jätab tõrke korral sisestuse alles. */
   async function handleSaveName(): Promise<void> {
@@ -32,7 +59,8 @@ export default function ProfileScreen() {
       state.profile.id !== nameEdit.userId ||
       savePending.current ||
       logoutPending.current ||
-      deletePending.current
+      deletePending.current ||
+      avatarPending.current
     ) {
       return;
     }
@@ -61,7 +89,8 @@ export default function ProfileScreen() {
       deletion !== 'confirm' ||
       deletePending.current ||
       savePending.current ||
-      logoutPending.current
+      logoutPending.current ||
+      avatarPending.current
     ) {
       return;
     }
@@ -89,7 +118,14 @@ export default function ProfileScreen() {
 
   /** Väldib topeltvajutusi ja suunab alustusse alles pärast kohaliku sessiooni eemaldamist. */
   async function handleLogout(): Promise<void> {
-    if (logoutPending.current || savePending.current || deletePending.current) return;
+    if (
+      logoutPending.current ||
+      savePending.current ||
+      deletePending.current ||
+      avatarPending.current
+    ) {
+      return;
+    }
     logoutPending.current = true;
     setLoggingOut(true);
     setLogoutError(null);
@@ -163,7 +199,7 @@ export default function ProfileScreen() {
     );
   }
 
-  const { profile, email } = state;
+  const { profile, email, avatarUrl } = state;
   const sections = [
     {
       title: 'Minu rütm',
@@ -192,8 +228,7 @@ export default function ProfileScreen() {
 
       <View style={styles.identity}>
         <View>
-          {/* avatar_url on privaatne objektitee; piltide laadimine lisandub Storage'i etapis. */}
-          <Avatar name={profile.name} size={sizes.buttonLarge * 2} />
+          <Avatar name={profile.name} imageUrl={avatarUrl} size={sizes.buttonLarge * 2} />
           <View style={styles.camera} pointerEvents="none">
             <Icon name="camera" size={spacing.xxl} />
           </View>
@@ -217,7 +252,7 @@ export default function ProfileScreen() {
               autoCapitalize="words"
               autoComplete="name"
               maxLength={100}
-              editable={!savingName}
+              editable={!editing}
               error={nameError ?? undefined}
               returnKeyType="done"
               onSubmitEditing={() => {
@@ -230,8 +265,8 @@ export default function ProfileScreen() {
                 onPress={() => {
                   void handleSaveName();
                 }}
-                disabled={savingName}
-                accessibilityState={{ disabled: savingName, busy: savingName }}
+                disabled={editing}
+                accessibilityState={{ disabled: editing, busy: savingName }}
                 style={styles.editButton}
               />
               <Button
@@ -241,7 +276,7 @@ export default function ProfileScreen() {
                   setNameEdit(null);
                   setNameError(null);
                 }}
-                disabled={savingName}
+                disabled={editing}
                 style={styles.editButton}
               />
             </View>
@@ -250,7 +285,7 @@ export default function ProfileScreen() {
           <Button
             label="Muuda nime"
             variant="text"
-            disabled={savingName}
+            disabled={editing}
             onPress={() => {
               setNameEdit({ userId: profile.id, value: profile.name });
               setNameError(null);
@@ -258,12 +293,18 @@ export default function ProfileScreen() {
           />
         )}
         <Button
-          label="Lisa pilt"
+          label={savingAvatar ? 'Salvestan pilti…' : avatarUrl ? 'Muuda pilti' : 'Lisa pilt'}
           variant="secondary"
-          disabled
-          accessibilityState={{ disabled: true }}
-          style={styles.disabled}
+          onPress={() => void handlePickAvatar()}
+          disabled={editing}
+          accessibilityState={{ disabled: editing, busy: savingAvatar }}
+          style={editing && styles.disabled}
         />
+        {avatarError && (
+          <AppText color="danger" accessibilityRole="alert">
+            {avatarError}
+          </AppText>
+        )}
       </View>
 
       {sections.map((section) => (
@@ -299,8 +340,8 @@ export default function ProfileScreen() {
         <Button
           label="Logi välja"
           variant="text"
-          disabled={savingName}
-          accessibilityState={{ disabled: savingName }}
+          disabled={editing}
+          accessibilityState={{ disabled: editing }}
           onPress={() => {
             void handleLogout();
           }}
@@ -311,7 +352,8 @@ export default function ProfileScreen() {
               Kas kustutad konto jäädavalt?
             </AppText>
             <AppText>
-              Sinu konto ja profiil kustutatakse. Seda toimingut ei saa tagasi võtta.
+              Sinu konto, profiil ja üles laaditud profiilipilt kustutatakse. Seda toimingut ei saa
+              tagasi võtta.
             </AppText>
             {deleteError && (
               <AppText color="danger" accessibilityRole="alert">
@@ -321,7 +363,7 @@ export default function ProfileScreen() {
             <Button
               label="Jah, kustuta konto"
               variant="dark"
-              disabled={savingName}
+              disabled={editing}
               onPress={() => void handleDeleteAccount()}
             />
             <Button
@@ -337,8 +379,8 @@ export default function ProfileScreen() {
           <Button
             label="Kustuta konto"
             variant="text"
-            disabled={savingName}
-            accessibilityState={{ disabled: savingName }}
+            disabled={editing}
+            accessibilityState={{ disabled: editing }}
             onPress={() => {
               setLogoutError(null);
               setDeleteError(null);
@@ -347,7 +389,7 @@ export default function ProfileScreen() {
           />
         )}
         <AppText variant="caption" color="muted" style={styles.notice}>
-          Eesmärkide muutmine ja pildid lisanduvad hiljem.
+          Eesmärkide muutmine lisandub hiljem.
         </AppText>
       </View>
     </Screen>

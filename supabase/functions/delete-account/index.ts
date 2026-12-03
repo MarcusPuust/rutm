@@ -34,6 +34,12 @@ Deno.serve(async (request: Request) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401, headers });
     }
 
+    // Storage'i fail tuleb eemaldada enne Auth kontot, muidu takistab omandisuhe kustutamist.
+    const { error: storageError } = await admin.storage
+      .from('avatars')
+      .remove([`${user.id}/avatar.jpg`]);
+    if (storageError) throw storageError;
+
     // Profiilirea kustutab andmebaasi ON DELETE CASCADE.
     const { error } = await admin.auth.admin.deleteUser(user.id, false);
     if (error) throw error;

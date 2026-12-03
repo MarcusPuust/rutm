@@ -167,12 +167,12 @@ export async function loginWithGoogle(): Promise<void> {
 
 /** Kustutab serveris ainult praeguse kasutaja konto; sessioon eemaldatakse eraldi. */
 export async function deleteAccount(): Promise<void> {
-  const { data, error } = await getSupabase().functions.invoke<{ deleted: boolean }>(
-    'delete-account',
-    { method: 'POST' },
-  );
+  const result = await getSupabase().functions.invoke<{ deleted: boolean }>('delete-account', {
+    method: 'POST',
+  });
+  const error: unknown = result.error;
   if (error) throw error;
-  if (data?.deleted !== true) throw new Error('Konto kustutamist ei kinnitatud.');
+  if (result.data?.deleted !== true) throw new Error('Konto kustutamist ei kinnitatud.');
 }
 
 /** Lõpetab praeguse seadme sessiooni, jättes teiste seadmete sisselogimised alles. */
