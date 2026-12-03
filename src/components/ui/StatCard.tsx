@@ -30,7 +30,14 @@ export function StatCard({ label, value, unit, variant = 'light' }: Props) {
       <AppText variant="label" color={dark ? 'onDarkMuted' : 'muted'}>
         {label}
       </AppText>
-      <AppText variant="stat" color={dark ? 'onDark' : 'ink'} numberOfLines={1}>
+      {/* Kitsas kastis (nt kolm kõrvuti) väheneb number, et see ära mahuks (Android/iOS) */}
+      <AppText
+        variant="stat"
+        color={dark ? 'onDark' : 'ink'}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.6}
+      >
         {value}
         {unit ? (
           <AppText variant="body" color={dark ? 'onDark' : 'ink'}>
