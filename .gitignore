@@ -50,3 +50,7 @@ yarn-error.*
 # Redaktorid
 .vscode/
 .idea/
+
+# Supabase CLI kohalikud ajutised failid
+supabase/.branches
+supabase/.temp
