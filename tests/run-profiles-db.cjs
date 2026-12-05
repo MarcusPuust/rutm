@@ -1,4 +1,4 @@
-/** Kontrollib profiilide ja tiimide migratsioone ajutises PostgreSQL-is, mitte päris Supabase'is. */
+/** Kontrollib profiilide, tiimide, hoogude ja müksude migratsioone ajutises PostgreSQL-is, mitte päris Supabase'is. */
 const { execFileSync } = require('node:child_process');
 const { mkdtempSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
@@ -77,8 +77,10 @@ try {
   sql(['-f', 'tests/supabase-profiles.test.sql']);
   sql(['-f', 'supabase/migrations/20261202190000_create_teams.sql']);
   sql(['-f', 'tests/supabase-teams.test.sql']);
+  sql(['-f', 'supabase/migrations/20261205120000_create_reactions_nudges.sql']);
+  sql(['-f', 'tests/supabase-reactions.test.sql']);
   console.log(
-    'Profiilide ja tiimide migratsioonide, triggerite ja RLS-i testid läbisid kontrolli.',
+    'Profiilide, tiimide, hoogude ja müksude migratsioonide, triggerite ja RLS-i testid läbisid kontrolli.',
   );
 } finally {
   if (started) {

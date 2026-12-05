@@ -76,6 +76,68 @@ export type Database = {
           },
         ];
       };
+      /** Hoog. activity_id on tekst, kuni tabelit activities pole. */
+      reactions: {
+        Row: {
+          activity_id: string;
+          /** Trenni autor – temale läheb teavitus */
+          owner_id: string;
+          user_id: string;
+          created_at: string;
+        };
+        /** user_id ja created_at paneb andmebaas ise. */
+        Insert: {
+          activity_id: string;
+          owner_id: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'reactions_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reactions_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      /** Müks. Sama inimest saab müksata kord päevas (viga 23505). */
+      nudges: {
+        Row: {
+          id: string;
+          from_user: string;
+          to_user: string;
+          created_at: string;
+        };
+        /** from_user, id ja created_at paneb andmebaas ise. */
+        Insert: {
+          to_user: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'nudges_from_user_fkey';
+            columns: ['from_user'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'nudges_to_user_fkey';
+            columns: ['to_user'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -97,3 +159,5 @@ export type Database = {
 export type ProfileRow = Database['public']['Tables']['profiles']['Row'];
 export type ProfileUpdate = Database['public']['Tables']['profiles']['Update'];
 export type TeamRow = Database['public']['Tables']['teams']['Row'];
+export type ReactionRow = Database['public']['Tables']['reactions']['Row'];
+export type NudgeRow = Database['public']['Tables']['nudges']['Row'];
