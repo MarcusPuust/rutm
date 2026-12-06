@@ -15,4 +15,5 @@ export * from './reminders';
 export * from './setup';
 export * from './team';
 export * from './useNotificationNavigation';
+export * from './useReminders';
 export * from './useTeamNotifications';

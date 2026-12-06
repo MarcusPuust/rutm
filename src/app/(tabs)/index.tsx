@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Avatar, Button, Card, Screen, WeekDots } from '@/components/ui';
 import { getStreak, getWeekProgress, useActivities } from '@/features/activities';
+import { useReminders } from '@/features/notifications';
 import { useProfile } from '@/features/profile';
 import { useTeams, type TeamWithMembers } from '@/features/team';
 import { colors, fonts, radius, sizes, spacing } from '@/theme';
@@ -96,6 +97,8 @@ function Today({ profile }: { profile: ProfileRow }) {
   const goal = { weeklyGoalDays: profile.weekly_goal_days, minMinutes: profile.min_minutes };
   const streak = getStreak(activities, goal);
   const week = getWeekProgress(activities, goal);
+  // Hommikune ja nädala meeldetuletus (Liige 1)
+  useReminders(goal.minMinutes);
   const daysLeft = week.days.filter((day) => day === 'today' || day === 'future').length;
 
   return (

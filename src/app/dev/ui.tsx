@@ -39,7 +39,7 @@ import {
   notifyHoog,
   notifyNudge,
   requestNotificationPermission,
-  scheduleTodayReminder,
+  scheduleDailyReminder,
   scheduleWeeklyReminder,
 } from '@/features/notifications';
 import * as Notifications from 'expo-notifications';
@@ -96,11 +96,11 @@ export default function UiShowcase() {
   }
 
   /** Ajastab "täna liikumata" teavituse 5 sekundi pärast (proovimiseks). */
-  async function sendTodayReminderSoon() {
+  async function sendDailyReminderSoon() {
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'Täna on veel liikumata',
-        body: '15 minutit liikumist teeb päeva täis. Sinu nädal: 2 / 3.',
+        title: 'Tee täna oma päev täis',
+        body: '15 minutit liikumist on piisav. Ükskõik kui kiiresti või kaugele.',
         data: { url: '/record/select' },
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
@@ -291,16 +291,16 @@ export default function UiShowcase() {
           onPress={() => tryNotification('müks', () => notifyNudge('Kadri', 2))}
         />
         <Button
-          label="Täna liikumata (5 s pärast)"
+          label="Hommikune meeldetuletus (5 s pärast)"
           variant="secondary"
-          onPress={() => tryNotification('täna liikumata, 5 s pärast', sendTodayReminderSoon)}
+          onPress={() => tryNotification('hommikune, 5 s pärast', sendDailyReminderSoon)}
         />
         <Button
           label="Ajasta päris meeldetuletused"
           variant="secondary"
           onPress={() =>
-            tryNotification('täna 19:00 ja laupäeviti 10:00', async () => {
-              await scheduleTodayReminder(2, 3);
+            tryNotification('iga päev 8:00 ja laupäeviti 10:00', async () => {
+              await scheduleDailyReminder();
               await scheduleWeeklyReminder();
             })
           }
