@@ -65,7 +65,7 @@ function InviteForm({ invitedCode = '' }: { invitedCode?: string }) {
       setFinished(true);
     });
   }
-  
+
   if (finished) return <Redirect href="/" />;
 
   return (

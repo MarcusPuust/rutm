@@ -51,13 +51,13 @@ export default function RootLayout() {
   useNotificationNavigation(
     Boolean(
       fontsLoaded &&
-        !loading &&
-        !error &&
-        session &&
-        !onboarding.loading &&
-        !onboarding.error &&
-        onboarding.completed &&
-        navigation?.key,
+      !loading &&
+      !error &&
+      session &&
+      !onboarding.loading &&
+      !onboarding.error &&
+      onboarding.completed &&
+      navigation?.key,
     ),
   );
 
