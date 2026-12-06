@@ -17,7 +17,11 @@ import {
 } from '@expo-google-fonts/space-grotesk';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { colors } from '@/theme';
-import { configureNotifications, useNotificationNavigation } from '@/features/notifications';
+import {
+  configureNotifications,
+  useNotificationNavigation,
+  useTeamNotifications,
+} from '@/features/notifications';
 import { AppText, Button, Screen } from '@/components/ui';
 import { SessionProvider, useSession } from '@/features/auth';
 import { useOnboardingStatus } from '@/features/onboarding';
@@ -69,6 +73,11 @@ function RootNavigator() {
       onboarding.completed &&
       navigation?.key,
     ),
+  );
+
+  // Hoo ja müksu teavitused ainult sisselogitud ja seadistuse lõpetanud kasutajale.
+  useTeamNotifications(
+    session && !passwordRecovery && onboarding.completed ? session.user.id : undefined,
   );
 
   // Õiget ekraani ei valita enne fondi, sessiooni ja seadistuse oleku laadimist.
