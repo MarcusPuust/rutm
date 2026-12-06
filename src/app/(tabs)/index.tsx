@@ -30,8 +30,6 @@ function TeamCard({ team, userId }: { team: TeamWithMembers; userId: string }) {
   const members = [...team.members].sort(
     (a, b) => Number(a.id === userId) - Number(b.id === userId),
   );
-  // TODO (Liige 6): tiimi nädala progress
-  const progress = 0;
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push('/team')}>
       <Card style={styles.teamCard}>
@@ -44,7 +42,7 @@ function TeamCard({ team, userId }: { team: TeamWithMembers; userId: string }) {
           </AppText>
         </View>
         <View style={styles.track}>
-          <View style={[styles.fill, { width: `${progress * 100}%` }]} />
+          <View style={[styles.fill, { width: `${team.week.ratio * 100}%` }]} />
         </View>
         <View style={styles.row}>
           <View style={styles.avatars}>
@@ -55,7 +53,10 @@ function TeamCard({ team, userId }: { team: TeamWithMembers; userId: string }) {
             ))}
           </View>
           <AppText style={styles.teamDays}>
-            <AppText style={styles.bold}>– / –</AppText> aktiivset päeva
+            <AppText style={styles.bold}>
+              {team.week.activeDays} / {team.week.goalDays}
+            </AppText>{' '}
+            aktiivset päeva
           </AppText>
         </View>
       </Card>
@@ -65,7 +66,7 @@ function TeamCard({ team, userId }: { team: TeamWithMembers; userId: string }) {
 
 /** Kasutaja tiimid või kutse tiim luua, kui ühtegi veel pole. */
 function Teams({ userId }: { userId: string }) {
-  const { teams, failed, retry } = useTeams();
+  const { teams, failed, retry } = useTeams(userId);
   if (!teams) {
     return failed ? (
       <Card style={styles.teamCard}>
