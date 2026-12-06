@@ -18,7 +18,7 @@ import { colors, radius, spacing } from '@/theme';
 import type { Activity } from '@/types';
 import { activeDayKeys, dayKey, getWeekProgress, type ActivityGoal } from '../progress';
 import { activityPace } from '../presentation';
-import { RoutePreview } from './RoutePreview';
+import { RouteMap } from '@/components/ui/RouteMap';
 
 interface Props {
   activity: Activity;
@@ -26,22 +26,32 @@ interface Props {
   goal: ActivityGoal;
   onBack: () => void;
   onDone?: (activity: Activity) => void;
-  demo?: boolean;
+  saving?: boolean;
+  sharingError?: string | null;
 }
 
-/** Kokkuvõtte vaade; onDone puudumisel on tegemist ainult ajaloo detailvaatega. */
+/**
+ * Ühine kokkuvõtte komponent uue ja varasema treeningu kuvamiseks.
+ *
+ * Uue treeningu puhul võimaldab onDone kinnitada jagamise valiku.
+ * Ajaloo detailvaates onDone puudub ning andmeid saab ainult vaadata.
+ *
+ * Andmebaasipäringud tehakse ekraaniloogikas, mitte siin komponendis.
+ */
 export function ActivitySummary({
   activity,
   activities,
   goal,
   onBack,
   onDone,
-  demo = false,
+  saving = false,
+  sharingError = null,
 }: Props) {
   const [shared, setShared] = useState(activity.sharedToTeam);
   const insets = useSafeAreaInsets();
   const started = new Date(activity.startedAt);
-  // Uus trenn läheb progressi arvesse juba eelvaates, kuid ainult üks kord.
+  // Treening on juba Supabase'i salvestatud.
+  // Väldime selle kahekordset arvestamist päeva ja nädala progressis.
   const all = [...activities.filter((item) => item.id !== activity.id), activity];
   const dayComplete = activeDayKeys(all, goal.minMinutes).has(dayKey(started));
   const week = getWeekProgress(all, goal, started);
@@ -56,32 +66,39 @@ export function ActivitySummary({
     hour12: false,
   });
   const pace = activityPace(activity);
+  // Eemaldame vigased tempoväärtused ja järjestame
+  // vahetulemused kilomeetrite läbimise järjekorras.
   const splits = [...activity.splits]
     .filter((split) => Number.isFinite(split.paceSeconds) && split.paceSeconds > 0)
     .sort((a, b) => a.km - b.km);
+  // Kiireim kilomeeter määrab võrdlusaluse graafilistele ribadele.
+  // Väiksem sekundite arv tähendab kiiremat tempot
   const fastest = Math.min(...splits.map((split) => split.paceSeconds));
   return (
     <Screen scroll style={[styles.screen, { paddingBottom: Math.max(insets.bottom, spacing.xxl) }]}>
       <ScreenHeader onLeadingPress={onBack} />
       <View style={styles.title}>
         <AppText variant="title">{activityLabel[activity.type]}</AppText>
-        {demo && (
-          <AppText variant="caption" color="muted">
-            Näidistrenn
-          </AppText>
-        )}
         <AppText color="muted">
           {activityLabel[activity.type]} · {date} · {time}
         </AppText>
       </View>
-      <RoutePreview route={activity.route} />
+      {/* Kasutame Liikme 4 ühist kaardikomponenti.
+    GPS-andmete puudumisel ei kuvata eksitavat marsruuti. */}
+      {activity.route.length > 0 ? (
+        <RouteMap route={activity.route} isLive={false} style={styles.map} />
+      ) : (
+        <Card style={styles.mapPlaceholder}>
+          <AppText color="muted">Marsruudi andmed puuduvad.</AppText>
+        </Card>
+      )}
       <View style={styles.statsRow}>
         <StatCard label="Aeg" value={formatDuration(activity.durationSeconds)} />
         <StatCard label="Distants" value={formatDistance(activity.distanceMeters)} />
       </View>
       <View style={styles.statsRow}>
         <StatCard label="Tempo" value={pace} unit={pace !== '–' ? '/km' : undefined} />
-        {/* TODO: kõrgusandmed tuleb kokkuleppida Liige 4-ga. */}
+        {/* Kõrgusandmeid rakenduse praeguses versioonis ei koguta. */}
         <StatCard label="Tõus" value="–" />
       </View>
       <Card variant="dark" style={styles.cardGap}>
@@ -132,12 +149,25 @@ export function ActivitySummary({
           </AppText>
         </View>
         {onDone && (
-          <Toggle value={shared} onValueChange={setShared} accessibilityLabel="Jaga tiimi voogu" />
+          <Toggle
+            value={shared}
+            onValueChange={(value) => {
+              if (!saving) setShared(value);
+            }}
+            accessibilityLabel="Jaga tiimi voogu"
+          />
         )}
       </Card>
+      {sharingError && (
+        <AppText color="muted" accessibilityRole="alert">
+          {sharingError}
+        </AppText>
+      )}
+
       <Button
-        label={onDone ? 'Valmis' : 'Tagasi'}
+        label={saving ? 'Salvestab...' : onDone ? 'Valmis' : 'Tagasi'}
         large
+        disabled={saving}
         onPress={() => (onDone ? onDone({ ...activity, sharedToTeam: shared }) : onBack())}
       />
     </Screen>
@@ -169,4 +199,12 @@ const styles = StyleSheet.create({
   splitPace: { minWidth: spacing.xxl * 2, textAlign: 'right' },
   shareRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   shareText: { flex: 1, gap: spacing.xs },
+  map: {
+    height: 260,
+  },
+  mapPlaceholder: {
+    height: 260,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

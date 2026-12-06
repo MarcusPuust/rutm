@@ -25,6 +25,8 @@ export function dailySeconds(activities: readonly Activity[]): Map<string, numbe
   const totals = new Map<string, number>();
   for (const activity of activities) {
     const key = dayKey(new Date(activity.startedAt));
+    // Päevase liikumiseesmärgi võib täita mitme lühema
+    // treeninguga, seetõttu liidame sama päeva kestused.
     totals.set(key, (totals.get(key) ?? 0) + activity.durationSeconds);
   }
   return totals;
@@ -51,7 +53,9 @@ export function getWeekProgress(
   const todayKey = dayKey(today);
   const days: WeekDayStatus[] = Array.from({ length: 7 }, (_, i) => {
     const key = dayKey(addDays(start, i));
+    // Tulevasi päevi ei arvestata nädala progressi hulka.
     if (key > todayKey) return 'future';
+    // Täidetud päevaeesmärk on olulisem kui tänase päeva tähistus.
     if (active.has(key)) return 'done';
     return key === todayKey ? 'today' : 'rest';
   });
@@ -83,9 +87,13 @@ export function getStreak(
     const monday = dayKey(startOfWeek(new Date(year, month - 1, day)));
     counts.set(monday, (counts.get(monday) ?? 0) + 1);
   }
+  // Kui käesoleva nädala eesmärk pole veel täidetud,
+  // alustame rütmi arvestamist eelmisest nädalast.
   let week = startOfWeek(today);
   if ((counts.get(dayKey(week)) ?? 0) < goal.weeklyGoalDays) week = addDays(week, -7);
   let streak = 0;
+  // Liigume nädalate kaupa tagasi, kuni jõuame
+  // esimese nädalani, mille eesmärk jäi täitmata.
   while ((counts.get(dayKey(week)) ?? 0) >= goal.weeklyGoalDays) {
     streak++;
     week = addDays(week, -7);
@@ -113,6 +121,8 @@ export function getMonthStatistics(
 }
 
 /** Kalendri lahtrid esmaspäevast; null tähistab valitud kuust väljapoole jäävat päeva. */
+// JavaScripti nädal algab pühapäevaga (0).
+// Teisendame selle esmaspäevast algavaks kalendriks.
 export function monthCells(month: Date): (Date | null)[] {
   const first = new Date(month.getFullYear(), month.getMonth(), 1);
   const offset = (first.getDay() + 6) % 7;

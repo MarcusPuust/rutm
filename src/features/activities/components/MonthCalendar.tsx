@@ -12,7 +12,13 @@ interface Props {
   onChangeMonth: (amount: number) => void;
 }
 
-/** Kuvab valitud kuu ja kasutaja praeguse rütmi. */
+/**
+ * Kuvab valitud kuu kalendri ja kasutaja praeguse rütmi.
+ *
+ * Kalender algab esmaspäevaga ning iga rida sisaldab seitset lahtrit.
+ * Tühjad lahtrid säilitavad kuupäevade õige paigutuse nädalapäevade all.
+ * Aktiivsed päevad tähistatakse aktsentvärviga ja tänane päev äärisega.
+ */
 export function MonthCalendar({ month, activeDays, streak, onChangeMonth }: Props) {
   const cells = monthCells(month);
   const today = dayKey(new Date());

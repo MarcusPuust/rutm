@@ -1,7 +1,7 @@
 /** Ajaloo vaade: kalender, kuustatistika, filtrid ja trennide nimekiri. */
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { ActivityIcon, AppText, Button, Card, Chip, Screen, activityLabel } from '@/components/ui';
+import { ActivityIcon, AppText, Card, Chip, Screen, activityLabel } from '@/components/ui';
 import { formatDistance, formatDuration } from '@/lib/format';
 import { colors, fonts, radius, sizes, spacing } from '@/theme';
 import type { Activity, ActivityType } from '@/types';
@@ -16,8 +16,6 @@ interface Props {
   activities: readonly Activity[];
   goal: ActivityGoal;
   onOpen: (id: string) => void;
-  onDemo?: () => void;
-  demo?: boolean;
 }
 
 /** Ühe trenni rida, millele vajutades avaneb kokkuvõte. */
@@ -60,14 +58,18 @@ function ActivityRow({
 }
 
 /** Kuvab kuu statistika ja võimaldab filtreerida treeninguid. */
-export function ActivityHistory({ activities, goal, onOpen, onDemo, demo = false }: Props) {
+export function ActivityHistory({ activities, goal, onOpen }: Props) {
   const [month, setMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   const [filter, setFilter] = useState<Filter>('all');
+  // Kuu statistika põhineb kõigil valitud kuu treeningutel.
   const stats = getMonthStatistics(activities, month, goal.minMinutes);
+  // Rütm arvutatakse kogu treeninguajaloo, mitte ainult valitud kuu põhjal.
   const streak = getStreak(activities, goal);
+  // Treeninguliigi filter mõjutab ainult nimekirja,
+  // mitte kalendrit ega kuu kogustatistikat.
   const visible = stats.activities.filter(
     (activity) => filter === 'all' || activity.type === filter,
   );
@@ -75,11 +77,6 @@ export function ActivityHistory({ activities, goal, onOpen, onDemo, demo = false
     <Screen scroll style={styles.screen}>
       <View>
         <AppText variant="title">Ajalugu</AppText>
-        {demo && (
-          <AppText variant="caption" color="muted">
-            Näidisandmed
-          </AppText>
-        )}
       </View>
       <MonthCalendar
         month={month}
@@ -166,9 +163,6 @@ export function ActivityHistory({ activities, goal, onOpen, onDemo, demo = false
           )}
         </Card>
       </View>
-      {onDemo && (
-        <Button label="Testi trenni kokkuvõtet (näidis)" variant="secondary" onPress={onDemo} />
-      )}
     </Screen>
   );
 }

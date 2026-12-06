@@ -2,12 +2,13 @@
  * Valdkond: activities
  * Vastutaja: Liige 5
  *
- * Trennide salvestamine ja lugemine, aktiivse päeva / nädala / rütmi arvutus.
+ * Treeningute lugemine, tiimile jagamine ning
+ * aktiivse päeva, nädala ja rütmi arvutamine.
  *
- * Reegel: ekraanid (src/app/) kutsuvad siit hook'e ja funktsioone,
- * aga ei räägi ise otse Supabase'iga.
+ * Reegel: ekraanid (src/app/) kutsuvad siit hook'e
+ * ja funktsioone, mitte ei tee otse Supabase'i päringuid.
  */
 
-/** Liige 5: trennide andmeallikas ning aktiivse päeva, nädala ja rütmi loogika. */
 export * from './progress';
-export * from './mockRepository';
+export * from './repository';
+export * from './useActivities';
