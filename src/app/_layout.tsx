@@ -19,6 +19,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-goog
 import { colors } from '@/theme';
 import {
   configureNotifications,
+  useClearRemindersOnLogout,
   useNotificationNavigation,
   useTeamNotifications,
 } from '@/features/notifications';
@@ -79,6 +80,9 @@ function RootNavigator() {
   useTeamNotifications(
     session && !passwordRecovery && onboarding.completed ? session.user.id : undefined,
   );
+
+  // Väljalogimisel ei jää eelmise kasutaja meeldetuletused telefoni.
+  useClearRemindersOnLogout(session?.user.id);
 
   // Õiget ekraani ei valita enne fondi, sessiooni ja seadistuse oleku laadimist.
   if (!fontsLoaded || loading || onboarding.loading) {
