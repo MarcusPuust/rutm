@@ -19,4 +19,3 @@ export * from './TabBar';
 export * from './TextField';
 export * from './Toggle';
 export * from './WeekDots';
-export * from './PlaceholderScreen';

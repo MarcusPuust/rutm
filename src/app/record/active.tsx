@@ -3,9 +3,6 @@
  * Vastutaja: Liige 4
  *
  * Rütm ↔ Kaart vaade, Paus/Jätka (ekraanid 11–13).
- *
- * TODO: asenda PlaceholderScreen päris sisuga. Loogika tuleb src/features/ alla,
- * ekraan ise jääb võimalikult õhukeseks (ainult paigutus ja komponendid).
  */
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
