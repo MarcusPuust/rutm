@@ -26,7 +26,7 @@ let configured = false;
  * Seadistab teavitused. Ohutu kutsuda mitu korda – tegelikult tehakse ainult esimesel korral.
  */
 export async function configureNotifications(): Promise<void> {
-  if (configured) return;
+  if (configured || Platform.OS === 'web') return;
   configured = true;
 
   // Kuidas näidata teavitust, kui rakendus on parasjagu lahti.

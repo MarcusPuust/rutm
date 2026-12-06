@@ -177,7 +177,8 @@ export default function ProfileScreen() {
       logoutPending.current ||
       savePending.current ||
       deletePending.current ||
-      avatarPending.current
+      avatarPending.current ||
+      goalsPending.current
     ) {
       return;
     }

@@ -1,4 +1,4 @@
-/** Ühine lihtne e-posti kontovorm; sessiooni suunamine ja profiilid lisanduvad eraldi. */
+/** Ühine e-posti kontovorm; sessiooni ja seadistuse järgi suunab juurpaigutus. */
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Link, Redirect, router } from 'expo-router';

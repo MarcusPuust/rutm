@@ -10,16 +10,17 @@ import { AppState, Platform } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
+import { IosAuthorizationStatus } from 'expo-notifications';
 
 /** Süsteemi luba ei kinnita, et serveri push või kõik Androidi kanalid on lubatud. */
 function permissionLabel(permission: Notifications.NotificationPermissionsStatus): string {
-  if (permission.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL) {
+  if (permission.ios?.status === IosAuthorizationStatus.PROVISIONAL) {
     return 'Vaikselt lubatud';
   }
   if (
     permission.granted ||
-    permission.ios?.status === Notifications.IosAuthorizationStatus.AUTHORIZED ||
-    permission.ios?.status === Notifications.IosAuthorizationStatus.EPHEMERAL
+    permission.ios?.status === IosAuthorizationStatus.AUTHORIZED ||
+    permission.ios?.status === IosAuthorizationStatus.EPHEMERAL
   ) {
     return 'Lubatud';
   }
