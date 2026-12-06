@@ -18,6 +18,7 @@ import { formatDistance, formatDuration, formatPace } from '@/lib/format';
 import { RouteMap } from '@/components/ui/RouteMap';
 import { useWorkoutTracker, type GpsQuality } from '@/features/tracking/useWorkoutTracker';
 import type { ActivityType } from '@/types';
+import { saveActivityToSupabase } from '@/features/tracking/saveActivity';
 
 const ACTIVITY_LABELS: Record<ActivityType, string> = {
   run: 'Jooks',
@@ -64,7 +65,6 @@ export default function ActiveTrackingScreen() {
     finish,
   } = useWorkoutTracker(activityType);
 
-  // Daily active goal target (defaults to 20 min; later read from Profile.minMinutes)
   const targetSeconds = 20 * 60;
   const progress = Math.min(1, elapsedSeconds / targetSeconds);
   const strokeDashoffset = CIRCUMFERENCE * (1 - progress);
@@ -85,14 +85,18 @@ export default function ActiveTrackingScreen() {
           try {
             setIsSaving(true);
             const payload = finish();
+            const savedActivity = await saveActivityToSupabase(payload);
 
-            // TODO: save `payload` to Supabase `activities` table via saveActivity(payload)
             router.replace({
               pathname: '/record/summary',
-              params: { payload: JSON.stringify(payload) },
+              params: { activity: JSON.stringify(savedActivity) },
             });
-          } finally {
+          } catch (err) {
             setIsSaving(false);
+            Alert.alert(
+              'Salvestamine ebaõnnestus',
+              err instanceof Error ? err.message : 'Proovi uuesti.',
+            );
           }
         },
       },
