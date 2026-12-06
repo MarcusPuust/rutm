@@ -462,6 +462,7 @@ Ekraanid 16 **Tiim – ülevaade**, 17 **Voog** ja 18 **Voo postitus**. Loogika 
 | `feed.ts` | voo reeglid ja tekstid: pealkiri, aeg, hoo andjad, hoo lisamine/eemaldamine |
 | `hooks.ts` | `useTeamOverview()`, `useTeamFeed()`, `useFeedPost(id)` – ekraanid kutsuvad ainult neid |
 | `useCurrentTeam.ts` | kasutaja tiim ja liikmed Supabase'ist (`teams`, `team_members`, `profiles`) |
+| `useTeammateActivities.ts` | tiimikaaslaste jagatud trennid voo jaoks (`activities`) |
 | `repository.ts` | hood ja müksud Supabase'ist (`reactions`, `nudges`), voo viimane vaatamine seadmes |
 | `components/` | `TeamHeader`, `TeamWeekCard`, `MemberRow`, `FeedCard`, `TeamStatusView` |
 
@@ -474,11 +475,11 @@ Ekraanid 16 **Tiim – ülevaade**, 17 **Voog** ja 18 **Voo postitus**. Loogika 
 - **Hoog** on lüliti: teine vajutus võtab hoo tagasi. Oma trennile hoogu anda ei saa.
 - "Voog 3" näitab tiimikaaslaste uusi postitusi pärast viimast voo vaatamist.
 
-**Andmed.** Tiim, liikmed ja nende nädala eesmärgid tulevad Supabase'ist. Kui kasutaja on mitmes tiimis, näidatakse vanimat. Sinu enda trennid tulevad Liige 5 andmeallikast. Tiimikaaslaste trenne veel ei näe, sest tabelit `activities` pole. Hood ja müksud salvestatakse Supabase'i tabelitesse `reactions` ja `nudges` (migratsioon `20261205120000_create_reactions_nudges.sql`). Nupuvajutus näidatakse kohe ja salvestatakse taustal; vea korral võetakse see tagasi.
+**Andmed.** Tiim, liikmed ja nende nädala eesmärgid tulevad Supabase'ist. Kui kasutaja on mitmes tiimis, näidatakse vanimat. Sinu enda trennid tulevad Liige 5 andmeallikast, tiimikaaslaste tiimiga jagatud trennid viimase 14 päeva kohta tabelist `activities` (`useTeammateActivities.ts`). Tiimikaaslase jagamata trenne RLS ei anna, seega need tema nädalas ega voos ei loe. Hood ja müksud salvestatakse Supabase'i tabelitesse `reactions` ja `nudges` (migratsioon `20261205120000_create_reactions_nudges.sql`). Nupuvajutus näidatakse kohe ja salvestatakse taustal; vea korral võetakse see tagasi.
 
 - **RLS:** hoogu näevad trenni autor ja tema tiimikaaslased, müksu ainult saatja ja saaja. Hoogu saab anda ainult tiimikaaslase trennile ja tagasi võtta ainult oma hoogu. Iseennast müksata ei saa, sama inimest saab müksata kord päevas (Eesti aja järgi).
 - **`owner_id`** hoos on trenni autor: temale läheb teavitus.
-- **`activity_id` on tekst ilma võõrvõtmeta**, sest tabelit `activities` veel pole (Liige 4). Kui see tuleb, muuta eraldi migratsioonis veerg sama tüüpi ja lisada `references public.activities (id)`. Seejärel tuleb failis `hooks.ts` asendada trennide allikas tiimikaaslaste jagatud trennidega.
+- **`activity_id` on tekst ilma võõrvõtmeta**, sest `reactions` tehti enne tabelit `activities`. Hiljem võib eraldi migratsioonis muuta veeru tüübiks `uuid` ja lisada `references public.activities (id)`.
 - **Teavitused (Liige 1):** mõlemad tabelid on Realtime'is. Saaja seade kuulab INSERT-sündmusi `reactions` (`owner_id=eq.<minu id>`) → `notifyHoog` ja `nudges` (`to_user=eq.<minu id>`) → `notifyNudge`. Kui rakendus on kinni, on vaja serveri push'i (nt Database Webhook + Edge Function).
 
 Ekraanipildid on tehtud näidisandmetega (Kadri ja Tõnis on näidisinimesed).
