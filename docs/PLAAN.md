@@ -5,6 +5,24 @@ Disain: https://claude.ai/artifact/HVKWCRXUy7Pp1KaRvHd1xZ (ekraanid 1–21)
 
 ---
 
+## Mis muutus võrreldes plaaniga
+
+Allpool on algne plaan muutmata kujul. Töö käigus muutusid need otsused:
+
+| Plaan | Tegelikult | Miks |
+|---|---|---|
+| React Native 0.87 | Expo SDK 58 ja React Native 0.88.1 | Expo SDK määrab React Native'i versiooni; võtsime uusima SDK |
+| Build: EAS → Androidi APK, testimine Androidis | testitakse iPhone'is Expo Go's, App Store'i ega TestFlighti buildi pole | tiim kasutab iPhone'e; iOS-i build vajab tasulist Apple'i arendajakontot |
+| Supabase'i projekt, tabelid ja ESLint: Liige 1 | Supabase'i projekt ja ESLint: Liige 2; tabelid tegi iga liige oma osa jaoks (migratsioonid) | Liige 1 keskendus disainile, komponentidele, navigatsioonile ja teavitustele |
+| Hoog ja müks: push-teavitused serverist | lokaalsed teavitused: Supabase Realtime, kui rakendus on lahti, ja kontroll rakenduse avamisel | push vajab päris buildi, Firebase'i ja serverit |
+| Meeldetuletused | iga päev kell 8 ja laupäeviti kell 10, korduvad ka siis, kui rakendus on kinni | päeva alguses on meeldetuletus kasulikum kui õhtul |
+| Näidisandmed (`src/mocks/`) | kõik ekraanid kasutavad päris Supabase'i andmeid | backend sai valmis |
+| Google'i login, terviseandmed, taustal GPS | Google'i login vajab buildi (Expo Go's e-post ja parool), terviseandmetel on ainult ekraan, GPS töötab esiplaanil | Expo Go piirangud; plaanis olid need lisad, mitte MVP |
+
+Ajakohane ülevaade (struktuur, andmemudel, teegid, käivitamine) on [README.md](../README.md)-s.
+
+---
+
 ## 1. Põhiotsused enne alustamist
 
 | Teema | Otsus | Miks |
