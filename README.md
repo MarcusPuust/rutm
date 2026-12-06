@@ -144,6 +144,7 @@ rutm/
 ├── docs/
 │   ├── PLAAN.md                      tööjaotus, ajakava, otsused
 │   ├── design/                       disainipildid 01–21, logo
+│   ├── komponendid/                  komponentide näidise pildid (/dev/ui)
 │   └── screenshots/                  ekraanipildid README jaoks
 ├── app.json                          nimi "Rütm", scheme "rutm", pluginad
 ├── eas.json                          EAS Buildi profiilid
@@ -417,6 +418,19 @@ Rakenduse disain ja projekti alus: kõigi ekraanide (1–21) ja logo disain, pro
 | `StepIndicator` | seadistuse sammud 1/5 |
 
 Mõnda komponenti on teised liikmed oma osa jaoks täiendanud (nt `SegmentedControl` märk, `Avatar` pilt, veebiparandused). `RouteMap` on Liige 4 komponent.
+
+**Komponentide näidis** (`/dev/ui`, ainult arendusrežiimis): kõik teema väärtused ja ühised komponendid ühel ekraanil, koos teavituste testnuppudega. Pildid on kaustas [`docs/komponendid/`](docs/komponendid/).
+
+<p>
+  <img src="docs/komponendid/01-varvid-ja-tekst.png" width="200" alt="Värvid ja tekstistiilid" />
+  <img src="docs/komponendid/02-tekst-ja-ikoonid.png" width="200" alt="Tekstistiilid ja ikoonid" />
+  <img src="docs/komponendid/03-nupud-ja-filtrid.png" width="200" alt="Nupud, päis, vaate lüliti ja filtrid" />
+</p>
+<p>
+  <img src="docs/komponendid/04-vormid-ja-seaded.png" width="200" alt="Tekstiväljad, seadete read ja lüliti" />
+  <img src="docs/komponendid/05-numbrid-ja-hoog.png" width="200" alt="Numbrikastid, avatarid, hoo nupp ja nädala täpid" />
+  <img src="docs/komponendid/06-teavitused-ja-kaardid.png" width="200" alt="Teavituste testnupud ja kaardid" />
+</p>
 
 **Reeglid**
 
