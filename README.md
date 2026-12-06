@@ -294,15 +294,65 @@ _Täiendada, kui teegid on paigaldatud (versioonid `package.json`-ist)._
 
 ## 8. Kompileerimine ja paigaldamine (Android)
 
-Lühikokkuvõte; detailid ja eeldused on allpool jaotises **Autentimine, profiil, APK build**.
+Jagatav test-APK tuleb **EAS Build** `preview` profiilist (`eas.json`: `distribution: internal`, `android.buildType: apk`). See ei lähe Play Store’i – sobib tiimile ja õpetajale sideload’imiseks. Tehnilised eeldused (package, env, OAuth) on jaotises **Autentimine, profiil, APK build**.
+
+### Eeldused (kes buildib)
+
+- Expo konto ja ligipääs projektile (`app.json` → `owner`: `croccus-team`, `extra.eas.projectId`)
+- Node/npm projektis (`npm install`)
+- EAS CLI (soovitatav lokaalselt `npx`, et versioon oleks värske)
 
 ```bash
-npm install -g eas-cli
-eas login
-eas build -p android --profile preview      # loob .apk faili (eas.json → preview)
+npx eas-cli@latest login
+npx eas-cli@latest whoami
 ```
 
-APK paigaldamine: laadi fail telefoni → ava → luba "tundmatutest allikatest" → paigalda.
+Buildi ajal peavad EAS **preview** keskkonna muutujad / saladused andma samad Supabase väärtused mis `.env` (nt URL ja anon-võti). Ilma nendeta võib APK käivituda, aga backend ei tööta.
+
+### APK buildimine
+
+Projekti juurkaustast:
+
+```bash
+npm install
+npx eas-cli@latest build --platform android --profile preview
+```
+
+- Build jookseb Expo pilves (EAS). Terminalis kuvatakse buildi staatuse link.
+- Valmis buildi lehelt saad **alla laadida `.apk`** või kopeerida **paigalduslingi**.
+- Alternatiiv: [expo.dev](https://expo.dev) → projekt **rutm** → Builds → vali Android `preview` build.
+
+Jaga tiimikaaslastele kas:
+
+1. **APK fail** (Drive, Slack vms), või
+2. **EAS buildi paigalduslink** (telefonis brauseris avada).
+
+Sama Expo org’i liikmed saavad buildi lehelt ise alla laadida, kui neil on projektile ligipääs.
+
+### Paigaldamine Android-telefoni (tiimikaaslane / testija)
+
+Arendusarvutit ega Android Studio’t ei ole vaja – piisab füüsilisest Android-seadmest.
+
+1. Ava jagatud **link telefoni brauseris** või kopeeri `.apk` telefoni (USB, Failid, chat).
+2. Ava APK. Kui Android küsib luba tundmatust allikast / sellest rakendusest (Chrome, Failid jne) paigaldamiseks, luba see.
+3. Vajuta **Paigalda** → **Ava**. Rakenduse nimi on **Rütm** (`com.croccusteam.rutm`).
+4. Esimesel käivitamisel logi sisse testkontoga; asukoha jms load küsi vastavalt ekraanidele.
+
+**Uuesti paigaldamine.** Uus `preview` build sama signing key’ga uuendab tavaliselt olemasolevat rakendust. Kui paigaldus ebaõnnestub allkirja konflikti tõttu, desinstalli vana Rütm ja paigalda uuesti (kohalikud andmed kaovad).
+
+**Märkused**
+
+- See on **sisemine/preview** build, mitte production AAB Play Store’i jaoks.
+- Emulaatoris: lohista APK emulaatorisse või `adb install path/to/rutm.apk`.
+- Expo Go **ei asenda** seda APK’d, kui testid native mooduleid / OAuth’i buildi scheme’iga (`rutm://…`).
+
+### Kiire meeldetuletus
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest build --platform android --profile preview
+# → jaga APK või install link → telefonis Paigalda
+```
 
 ---
 
