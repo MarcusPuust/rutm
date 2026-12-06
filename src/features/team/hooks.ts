@@ -5,9 +5,11 @@
  * Ekraanid kutsuvad ainult neid. Andmed:
  *  - tiim ja liikmed: Supabase (useCurrentTeam.ts)
  *  - kasutaja enda trennid: Liige 5 andmeallikas (useActivities)
- *  - hood, müksud: mälus (mockRepository.ts), kuni tabelid tulevad
+ *  - hood, müksud: Supabase (repository.ts, tabelid reactions ja nudges)
  * Nädala ja rütmi arvutus tuleb Liige 5 loogikast (features/activities).
  */
+import { useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import {
   activeDayKeys,
   addDays,
@@ -29,7 +31,7 @@ import {
   isInFeed,
   joinNames,
 } from './feed';
-import { markFeedSeen, sendNudge, toggleHoog, useTeamState } from './mockRepository';
+import { loadTeamActivity, markFeedSeen, sendNudge, toggleHoog, useTeamState } from './repository';
 import {
   combineTeamWeek,
   daysLeftInWeek,
@@ -96,13 +98,21 @@ interface TeamContext {
 export type TeamStatus = Exclude<CurrentTeamState, { status: 'ready' }>;
 
 /**
- * Tiim Supabase'ist + trennid + hood ja müksud mälust.
+ * Tiim, hood ja müksud Supabase'ist + trennid.
  * @returns ctx on null, kuni tiim pole laaditud (vt status)
  */
 function useTeamContext(): { ctx: TeamContext | null; status: TeamStatus; retry: () => void } {
   const { state, retry } = useCurrentTeam();
   const own = useActivities();
   const store = useTeamState();
+  const meId = state.status === 'ready' ? state.me.id : null;
+  // Hood ja müksud värskendatakse iga kord, kui ekraan avatakse. Vea korral jäävad
+  // nähtavale eelmised andmed – tiimi ekraan töötab ka siis.
+  useFocusEffect(
+    useCallback(() => {
+      if (meId) loadTeamActivity(meId).catch(() => {});
+    }, [meId]),
+  );
   if (state.status !== 'ready') return { ctx: null, status: state, retry };
 
   // Liige 5 andmeallikas sisaldab ainult sisselogitud kasutaja trenne (nagu Täna ekraanil).
@@ -114,12 +124,25 @@ function useTeamContext(): { ctx: TeamContext | null; status: TeamStatus; retry:
       members: state.members,
       teamName: state.teamName,
       activities,
-      reactions: store.reactions,
-      nudges: store.nudges,
+      // Teise kasutaja andmeid (enne väljalogimist) ei näidata, kuni uued on laaditud
+      reactions: store.userId === state.me.id ? store.reactions : [],
+      nudges: store.userId === state.me.id ? store.nudges : [],
       feedSeenAt: store.feedSeenAt,
     },
     status: { status: 'loading' },
     retry,
+  };
+}
+
+/**
+ * Hoo lisamine/eemaldamine trenni ID järgi; autor leitakse tiimi trennide seast.
+ * @param ctx tiimi andmed
+ * @returns funktsioon, mille ekraan saab nupule anda
+ */
+function hoogToggler(ctx: TeamContext): (activityId: string) => void {
+  return (activityId) => {
+    const ownerId = ctx.activities.find((activity) => activity.id === activityId)?.userId;
+    if (ownerId) void toggleHoog(activityId, ownerId, ctx.me.id);
   };
 }
 
@@ -247,7 +270,7 @@ export function useTeamOverview() {
       ),
       members,
       unseenPosts,
-      nudge: (toUserId: string) => sendNudge(me, toUserId),
+      nudge: (toUserId: string) => void sendNudge(me, toUserId),
     },
     status,
     retry,
@@ -258,13 +281,12 @@ export function useTeamOverview() {
 export function useTeamFeed() {
   const { ctx, status, retry } = useTeamContext();
   if (!ctx) return { feed: null, status, retry, markFeedSeen };
-  const me = ctx.me.id;
   return {
     feed: {
       teamName: ctx.teamName,
       memberCount: memberCountLabel(ctx.members.length),
       posts: buildFeed(ctx, new Date()),
-      toggleHoog: (activityId: string) => toggleHoog(activityId, me),
+      toggleHoog: hoogToggler(ctx),
     },
     status,
     retry,
@@ -287,12 +309,11 @@ export function useFeedPost(id: string | undefined) {
     activity && activity.sharedToTeam && new Date(activity.startedAt) <= now
       ? toPost(activity, ctx, now)
       : null;
-  const me = ctx.me.id;
   return {
     post,
     loaded: true,
     status,
     retry,
-    toggleHoog: (activityId: string) => toggleHoog(activityId, me),
+    toggleHoog: hoogToggler(ctx),
   };
 }
