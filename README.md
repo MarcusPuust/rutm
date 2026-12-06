@@ -446,6 +446,73 @@ Ekraanipildid on tehtud iPhone'is; "6 nädalat" ja nädala päevad on näidisand
 
 ---
 
+## Trenni kokkuvõte ja ajalugu (Liige 5)
+
+Ekraanid 14 **Trenni kokkuvõte** ja 15 **Ajalugu**. Loogika on kaustas `src/features/activities/`. Ühist treeningute andmeallikat ning aktiivsete päevade, nädala progressi ja rütmi arvutusloogikat kasutavad ka Täna ekraan (Liige 3) ja tiimivaated (Liige 6).
+
+<p>
+  <img src="docs/screenshots/14-trenni-kokkuvote.png" width="240" alt="Trenni kokkuvõte" />
+  <img src="docs/screenshots/15-ajalugu.png" width="240" alt="Ajalugu" />
+  <img src="docs/screenshots/14-trenni-detail.png" width="240" alt="Trenni detailvaade" />
+</p>
+
+| Fail                                 | Mida teeb                                                                                          |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `src/app/record/summary.tsx`         | 14 Trenni kokkuvõte – salvestatud trenni laadimine, jagamise kinnitamine ja avalehele naasmine     |
+| `src/app/(tabs)/history/index.tsx`   | 15 Ajalugu – kasutaja treeningute ja eesmärkide laadimine                                          |
+| `src/app/(tabs)/history/[id].tsx`    | varasema trenni detailvaade                                                                        |
+| `progress.ts`                        | aktiivsed päevad, nädala progress, rütm, kuu statistika ja kalendri arvutused                      |
+| `presentation.ts`                    | kuupäevade, kestuse ja tempo kuvamisvormindus                                                      |
+| `repository.ts`                      | treeningute laadimine Supabase'ist, andmete teisendamine ja jagamise väärtuse uuendamine           |
+| `useActivities.ts`                   | `useActivities()` ja `useActivityHistory()` – ühine treeningute andmeallikas                       |
+| `index.ts`                           | ühiste funktsioonide ja hook'ide eksport teistele rakenduse osadele                                |
+| `components/ActivitySummary.tsx`     | ühine kokkuvõtte komponent uue ja varasema trenni kuvamiseks                                       |
+| `components/ActivityHistory.tsx`     | kuu statistika, treeninguliikide filtrid ja trennide nimekiri                                      |
+| `components/MonthCalendar.tsx`       | kuude vahetamine, aktiivsete päevade tähistamine ja rütmi kuvamine                                 |
+| `components/RoutePreview.tsx`        | lihtsustatud SVG-marsruudi eelvaade, mis loodi esialgse arenduse käigus ja mida kasutas ka Liige 6 |
+| `tests/activities-progress.test.cjs` | ühise arvutusloogika automaattestid                                                                |
+
+**Voog:** 10 Vali tegevus → 11–13 Salvestus → 14 Trenni kokkuvõte → 9 Täna. Ajaloo kaudu: 15 Ajalugu → 14 varasema trenni kokkuvõte.
+
+**Reeglid**
+
+- **Aktiivne päev** on päev, mil kasutaja treeningute kogukestus täidab profiilis määratud päevase miinimumi. Mitu lühemat trenni samal päeval liidetakse kokku.
+- **Nädala progress** = aktiivsete päevade arv / kasutaja nädala eesmärk. Nädal algab esmaspäeval ja lõpeb pühapäeval. Tulevasi päevi progressi hulka ei arvestata.
+- **Rütm** = mitu nädalat järjest on kasutaja oma nädala eesmärgi täitnud. Pooleliolev nädal rütmi ei katkesta, täidetud käesolev nädal läheb kohe arvesse.
+- **Kalender** kasutab kohalikku ajavööndit ja algab esmaspäevaga. Aktiivsed päevad tähistatakse aktsentvärviga ning tänane päev äärisega.
+- **Kuu statistika** näitab valitud kuu aktiivsete päevade arvu, trennide kogukestust ja distantsi. Treeningud järjestatakse uuemast vanemani.
+- **Filtrid** on kõik, jooks, kõnd ja rattasõit. Filter mõjutab ainult trennide nimekirja, mitte kalendrit ega kuu kogustatistikat.
+- **Trenni kokkuvõte** kuvab marsruudi, aja, distantsi, keskmise tempo, päeva ja nädala progressi ning kilomeetrite vahetulemused. Marsruudi kuvamiseks kasutatakse Liige 4 ühist `RouteMap` komponenti.
+- **Tempo** arvutatakse Liige 4 funktsiooniga `paceSecondsPerKm()`. Alla 50 meetri pikkuse distantsi korral tempot ei kuvata. Kehtivat tempot kuvatakse nii ajaloo nimekirjas kui ka trenni kokkuvõttes kõigi kolme treeninguliigi puhul (jooks, kõnd ja rattasõit). Tempo ühik on min/km.
+- **Kilomeetrid** järjestatakse läbimise järjekorras. Graafiliste ribade võrdlusaluseks on kiireima kilomeetri tempo. Vahetulemuste puudumisel kuvatakse vastav teade.
+- **Tiimile jagamine** kinnitatakse uue trenni kokkuvõttes „Valmis“ vajutamisel. Jagamata trenn läheb samuti isikliku päeva, nädala ja rütmi arvesse. Varasema trenni detailvaates kuvatakse jagamise olekut, kuid seda muuta ei saa.
+
+**Andmed.** Treeningud tulevad Supabase'i tabelist `activities` ning kasutaja eesmärgid tabelist `profiles` Liige 2 `useProfile()` hook'i kaudu. Esialgne näidisandmete lahendus on asendatud pärisandmetega ning ajutised testnupud ja näidisrežiimid on eemaldatud.
+
+- **`useActivities()`** tagastab sisselogitud kasutaja enda treeningud. Olemasolev kasutusviis säilib ka Täna ekraanil ja tiimivaadetes.
+- **`useActivityHistory()`** tagastab lisaks treeningutele laadimisoleku, veateate ja uuesti proovimise funktsiooni. Andmeid värskendatakse ekraanile naasmisel.
+- **`loadOwnActivities()`** laadib kasutaja treeningud 500 kirje kaupa, et ka pikema treeninguajaloo korral oleks rütmi arvutamiseks kogu ajalugu olemas.
+- **`activityFromRow()`** teisendab Supabase'i andmebaasirea rakenduse ühiseks `Activity` tüübiks. Funktsiooni saavad kasutada ka teised rakenduse osad.
+- **Salvestamine (Liige 4).** Uus treening on kokkuvõtte avamise hetkeks juba andmebaasi salvestatud. Kokkuvõttes uuendatakse vajadusel ainult olemasoleva kirje `shared_to_team` väärtust. Uut treeningukirjet ei looda ning progressi arvutamisel ei arvestata sama trenni kaks korda.
+- **RLS:** isikliku ajaloo päring filtreeritakse kasutaja ID järgi, sest andmebaasi lugemisõigus võib hõlmata ka tiimikaaslaste jagatud treeninguid. Jagamise väärtust uuendatakse ainult kasutaja enda treeningul.
+
+**Teadaolevad piirangud**
+
+- Kõrgusandmeid praegu ei koguta, seega kuvatakse tõusumeetrite asemel „–“.
+- GPS-andmete puudumisel kuvatakse kaardi asemel vastav teade.
+- Rütmi arvutamisel kasutatakse kasutaja praeguseid liikumiseesmärke ka varasemate nädalate puhul.
+- Uus treening salvestatakse vaikimisi jagatuna enne kokkuvõtte avamist. Jagamise valikut saab muuta kokkuvõttes.
+- `useActivities()` tagastab ainult kasutaja enda treeningud. Tiimikaaslaste jagatud treeningute laadimine kuulub tiimivaate loogikasse (Liige 6).
+
+**Testimine.** Funktsionaalsust testiti iPhone'is Expo Go rakendusega nii arendusharus kui ka pärast muudatuste ühendamist `main` harusse. Kontrolliti treeningute ajaloo laadimist, kalendrit, filtreid, kokkuvõtte ja detailvaate avamist, tempo kuvamist ning Supabase'i integratsiooni. Tiimile jagamise väärtust kontrolliti andmebaasis nii `true` kui ka `false` korral.
+
+Ekraanipildid on tehtud iPhone'is ning kuvavad Supabase'i salvestatud tegelikke testtreeninguid.
+
+**Testid:** `node --experimental-strip-types --test tests/activities-progress.test.cjs` (10 automaattesti: aktiivsed päevad, nädala progress, rütm, kuu statistika, tühi ajalugu, kalender ja liigaasta; Node.js 22.6+, ei vaja Supabase'i ühendust).
+
+
+---
+
 ## Tiim ja voog (Liige 6)
 
 Ekraanid 16 **Tiim – ülevaade**, 17 **Voog** ja 18 **Voo postitus**. Loogika on kaustas `src/features/team/`.
