@@ -622,8 +622,8 @@ Ekraanipildid on tehtud näidisandmetega (Kadri ja Tõnis on näidisinimesed).
 | Liige | Nimi | Osa | Ekraanid |
 |---|---|---|---|
 | 1 | Marcus Puust | Disain, projekti struktuur, disainisüsteem, navigatsioon, teavitused | disain 1–21, ekraanid 20–21 |
-| 2 | | Autentimine, profiil, APK build | 1–3, 19 |
-| 3 | | Seadistus, õigused, Täna | 4–9 |
-| 4 | | Trenni salvestamine, kaardikomponent | 10–13 |
-| 5 | | Kokkuvõte, ajalugu, nädala/rütmi loogika | 14–15 |
-| 6 | | Tiim, voog, hoog ja müks | 16–18 |
+| 2 | Rico Paum | Autentimine, profiil, APK build | 1–3, 19 |
+| 3 | Karl Luberg | Seadistus, õigused, Täna | 4–9 |
+| 4 | Armin Jaemaa | Trenni salvestamine, kaardikomponent | 10–13 |
+| 5 | Jan Aaron Einloo | Kokkuvõte, ajalugu, nädala/rütmi loogika | 14–15 |
+| 6 | Rene Pruul | Tiim, voog, hoog ja müks | 16–18 |
