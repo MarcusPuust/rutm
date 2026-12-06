@@ -3,9 +3,6 @@
  * Vastutaja: Liige 4
  *
  * Jooks / Kõnd / Ratas, nupp Alusta.
- *
- * TODO: asenda PlaceholderScreen päris sisuga. Loogika tuleb src/features/ alla,
- * ekraan ise jääb võimalikult õhukeseks (ainult paigutus ja komponendid).
  */
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

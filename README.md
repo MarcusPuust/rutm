@@ -132,11 +132,9 @@ rutm/
 │   │   ├── supabase-config.ts        .env väärtuste kontroll
 │   │   └── format.ts                 32:08 · 5,4 km · 5:57
 │   │
-│   ├── types/                        ÜHISED TÜÜBID
-│   │   ├── index.ts                  Profile, Team, Activity, Reaction
-│   │   └── database.ts               Supabase'i tabelite tüübid
-│   │
-│   └── mocks/data.ts                 algsed näidisandmed (rakendus neid enam ei kasuta)
+│   └── types/                        ÜHISED TÜÜBID
+│       ├── index.ts                  Profile, Team, Activity, Reaction
+│       └── database.ts               Supabase'i tabelite tüübid
 │
 ├── supabase/
 │   ├── migrations/                   tabelid, RLS ja funktsioonid (vt punkt 5)
@@ -422,7 +420,6 @@ Rakenduse disain ja projekti alus: kõigi ekraanide (1–21) ja logo disain, pro
 | `HoogButton` | hoo nupp koos arvu ja olekuga |
 | `WeekDots` | nädala täpid (Täna, tiim, kokkuvõte) |
 | `StepIndicator` | seadistuse sammud 1/5 |
-| `PlaceholderScreen` | ajutine ekraan arenduse ajaks |
 
 Mõnda komponenti on teised liikmed oma osa jaoks täiendanud (nt `SegmentedControl` märk, `Avatar` pilt, veebiparandused). `RouteMap` on Liige 4 komponent.
 
