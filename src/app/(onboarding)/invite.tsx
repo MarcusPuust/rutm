@@ -1,6 +1,6 @@
 /** Ekraan 8: Kutsu tiimi. Vastutaja: Liige 3. */
 import { useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText, Button, Screen, ScreenHeader, StepIndicator, TextField } from '@/components/ui';
 import { completeOnboarding, createTeam, joinTeam, teamErrorMessage } from '@/features/onboarding';
@@ -22,6 +22,7 @@ function InviteForm({ invitedCode = '' }: { invitedCode?: string }) {
   const [code, setCode] = useState(invitedCode);
   const [joining, setJoining] = useState(invitedCode !== '');
   const [busy, setBusy] = useState(false);
+  const [finished, setFinished] = useState(false);
   const [error, setError] = useState<{ place: Place; message: string } | null>(null);
   const errorAt = (place: Place) => (error?.place === place ? error.message : undefined);
 
@@ -61,9 +62,11 @@ function InviteForm({ invitedCode = '' }: { invitedCode?: string }) {
   async function finish() {
     await run('finish', async () => {
       await completeOnboarding();
-      router.dismissTo('/');
+      setFinished(true);
     });
   }
+  
+  if (finished) return <Redirect href="/" />;
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.root}>
