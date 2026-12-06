@@ -26,7 +26,6 @@ interface Props {
   goal: ActivityGoal;
   onBack: () => void;
   onDone?: (activity: Activity) => void;
-  demo?: boolean;
   saving?: boolean;
   sharingError?: string | null;
 }
@@ -38,7 +37,6 @@ export function ActivitySummary({
   goal,
   onBack,
   onDone,
-  demo = false,
   saving = false,
   sharingError = null,
 }: Props) {
@@ -69,11 +67,6 @@ export function ActivitySummary({
       <ScreenHeader onLeadingPress={onBack} />
       <View style={styles.title}>
         <AppText variant="title">{activityLabel[activity.type]}</AppText>
-        {demo && (
-          <AppText variant="caption" color="muted">
-            Näidistrenn
-          </AppText>
-        )}
         <AppText color="muted">
           {activityLabel[activity.type]} · {date} · {time}
         </AppText>

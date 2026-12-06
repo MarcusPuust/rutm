@@ -12,7 +12,3 @@
 export * from './progress';
 export * from './repository';
 export * from './useActivities';
-
-// Ajutised ekspordid kuni kokkuvõtte ja ajaloo
-// vaadete täieliku integreerimiseni pärisandmetega.
-export { createDemoActivity, demoProfile, saveActivity } from './mockRepository';
