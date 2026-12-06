@@ -1,6 +1,6 @@
 /** Ühine e-posti kontovorm; sessiooni ja seadistuse järgi suunab juurpaigutus. */
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Link, Redirect, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button, Screen, ScreenHeader, TextField } from '@/components/ui';
@@ -123,6 +123,21 @@ export function AccountForm({ mode }: { mode: 'login' | 'register' }) {
               />
               <TextField
                 label="Parool"
+                labelRight={
+                  !registration ? (
+                    <Pressable
+                      accessibilityRole="link"
+                      accessibilityLabel="Unustasid parooli?"
+                      disabled={busy}
+                      onPress={() => router.push('/forgot-password')}
+                      hitSlop={8}
+                    >
+                      <AppText variant="label" color="ink" style={styles.forgot}>
+                        Unustasid parooli?
+                      </AppText>
+                    </Pressable>
+                  ) : undefined
+                }
                 placeholder="Sisesta parool"
                 value={password}
                 onChangeText={setPassword}
@@ -175,5 +190,6 @@ const styles = StyleSheet.create({
   heading: { gap: spacing.sm, paddingVertical: spacing.md },
   footer: { marginTop: 'auto', paddingTop: spacing.xxl },
   center: { textAlign: 'center' },
+  forgot: { textDecorationLine: 'underline' },
   disabled: { opacity: 0.5 },
 });

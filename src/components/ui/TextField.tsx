@@ -12,7 +12,7 @@
  *
  * Kõik tavalise TextInput'i omadused (keyboardType, autoCapitalize jne) töötavad ka siin.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { TextInput, View, StyleSheet, type TextInputProps } from 'react-native';
 import { colors, fonts, radius, sizes, spacing } from '@/theme';
 import { AppText } from './AppText';
@@ -20,13 +20,24 @@ import { AppText } from './AppText';
 type Props = TextInputProps & {
   /** Silt välja kohal, nt "E-post" */
   label: string;
+  /** Valikuline sisu sildi real paremal, nt "Unustasid parooli?" */
+  labelRight?: ReactNode;
   /** Väike abitekst välja all, nt "Vähemalt 8 tähemärki" */
   hint?: string;
   /** Veateade välja all; kui see on olemas, on ääris punane */
   error?: string;
 };
 
-export function TextField({ label, hint, error, style, onFocus, onBlur, ...rest }: Props) {
+export function TextField({
+  label,
+  labelRight,
+  hint,
+  error,
+  style,
+  onFocus,
+  onBlur,
+  ...rest
+}: Props) {
   // Kas kasutaja kirjutab parajasti sellesse välja (siis on ääris tume)
   const [focused, setFocused] = useState(false);
 
@@ -34,9 +45,12 @@ export function TextField({ label, hint, error, style, onFocus, onBlur, ...rest 
 
   return (
     <View style={styles.root}>
-      <AppText variant="label" style={styles.label}>
-        {label}
-      </AppText>
+      <View style={styles.labelRow}>
+        <AppText variant="label" style={styles.label}>
+          {label}
+        </AppText>
+        {labelRight}
+      </View>
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.muted}
@@ -66,6 +80,12 @@ export function TextField({ label, hint, error, style, onFocus, onBlur, ...rest 
 
 const styles = StyleSheet.create({
   root: { gap: 6 },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 14 },
   input: {
     height: sizes.button,

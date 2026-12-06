@@ -19,7 +19,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-goog
 import { colors } from '@/theme';
 import { configureNotifications, useNotificationNavigation } from '@/features/notifications';
 import { AppText, Button, Screen } from '@/components/ui';
-import { useSession } from '@/features/auth';
+import { SessionProvider, useSession } from '@/features/auth';
 import { useOnboardingStatus } from '@/features/onboarding';
 
 // Käivitame teavituste seadistuse (kuvamine ja Androidi kanalid) rakenduse laadimist ootama panemata.
@@ -35,9 +35,18 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
+/** Juur: fondid, sessioon ja ekraanigrupid; sessioon on SessionProvideris. */
 export default function RootLayout() {
+  return (
+    <SessionProvider>
+      <RootNavigator />
+    </SessionProvider>
+  );
+}
+
+function RootNavigator() {
   const navigation = useRootNavigationState();
-  const { session, loading, error, retry } = useSession();
+  const { session, loading, error, retry, passwordRecovery } = useSession();
   const onboarding = useOnboardingStatus(session?.user.id);
   const [fontsLoaded] = useFonts({
     SpaceGrotesk_500Medium,
@@ -54,6 +63,7 @@ export default function RootLayout() {
       !loading &&
       !error &&
       session &&
+      !passwordRecovery &&
       !onboarding.loading &&
       !onboarding.error &&
       onboarding.completed &&
@@ -92,7 +102,16 @@ export default function RootLayout() {
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
       >
-        <Stack.Protected guard={Boolean(session)} redirectTo="/welcome">
+        <Stack.Protected
+          guard={Boolean(session) && passwordRecovery}
+          redirectTo={session ? '/' : '/welcome'}
+        >
+          <Stack.Screen name="reset-password" />
+        </Stack.Protected>
+        <Stack.Protected
+          guard={Boolean(session) && !passwordRecovery}
+          redirectTo={passwordRecovery ? '/reset-password' : '/welcome'}
+        >
           <Stack.Protected guard={onboarding.completed} redirectTo="/goal">
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="record" options={{ presentation: 'fullScreenModal' }} />
@@ -101,7 +120,10 @@ export default function RootLayout() {
           {/* /invite jääb kättesaadavaks ka hiljem tiimi loomisel või liitumisel. */}
           <Stack.Screen name="(onboarding)" />
         </Stack.Protected>
-        <Stack.Protected guard={!session} redirectTo={onboarding.completed ? '/' : '/goal'}>
+        <Stack.Protected
+          guard={!session}
+          redirectTo={passwordRecovery ? '/reset-password' : onboarding.completed ? '/' : '/goal'}
+        >
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>

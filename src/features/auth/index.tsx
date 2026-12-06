@@ -1,5 +1,13 @@
 /** Konto loomine, sisselogimine ja sessiooni haldus. Vastutaja: Liige 2. */
-import { useEffect, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { AppState, Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -10,14 +18,72 @@ type SessionState = {
   session: Session | null;
   loading: boolean;
   error: string | null;
+  /** True pärast parooli taastamise lingi avamist, kuni uus parool on salvestatud. */
+  passwordRecovery: boolean;
 };
 
-/** Taastab salvestatud sessiooni ja kuulab muutusi; kasutatakse üks kord juurpaigutuses. */
-export function useSession() {
+type SessionContextValue = SessionState & {
+  clearPasswordRecovery: () => void;
+  retry: () => void;
+};
+
+const SessionContext = createContext<SessionContextValue | null>(null);
+
+/** Loeb OAuth/taastamislingi parameetrid hashist või päringust. */
+function authParamsFromUrl(url: string): URLSearchParams {
+  try {
+    const parsed = new URL(url);
+    const fromHash = parsed.hash.startsWith('#') ? parsed.hash.slice(1) : parsed.hash;
+    if (fromHash) return new URLSearchParams(fromHash);
+    return parsed.searchParams;
+  } catch {
+    const hashIndex = url.indexOf('#');
+    if (hashIndex >= 0) return new URLSearchParams(url.slice(hashIndex + 1));
+    const queryIndex = url.indexOf('?');
+    if (queryIndex >= 0) return new URLSearchParams(url.slice(queryIndex + 1));
+    return new URLSearchParams();
+  }
+}
+
+/**
+ * Taastab sessiooni e-posti või OAuth tagastuslingist (native'is detectSessionInUrl on väljas).
+ * Tagastab 'recovery', kui link on parooli taastamiseks.
+ */
+export async function applySessionFromUrl(url: string): Promise<'recovery' | 'session' | 'none'> {
+  const params = authParamsFromUrl(url);
+  if (params.has('error') || params.has('error_code')) {
+    throw new Error('Auth callback failed.');
+  }
+
+  const client = getSupabase();
+  const code = params.get('code');
+  if (code) {
+    const { error } = await client.auth.exchangeCodeForSession(code);
+    if (error) throw error;
+    return /reset-password/i.test(url) || params.get('type') === 'recovery'
+      ? 'recovery'
+      : 'session';
+  }
+
+  const accessToken = params.get('access_token');
+  const refreshToken = params.get('refresh_token');
+  if (!accessToken || !refreshToken) return 'none';
+
+  const { error } = await client.auth.setSession({
+    access_token: accessToken,
+    refresh_token: refreshToken,
+  });
+  if (error) throw error;
+  return params.get('type') === 'recovery' || /reset-password/i.test(url) ? 'recovery' : 'session';
+}
+
+/** Hoiab ühtset sessiooni olekut kogu rakenduses (sh parooli taastamine). */
+export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>({
     session: null,
     loading: true,
     error: null,
+    passwordRecovery: false,
   });
   const [attempt, setAttempt] = useState(0);
 
@@ -32,6 +98,7 @@ export function useSession() {
           loading: false,
           error:
             'Sessiooni kontrollimine ebaõnnestus. Kontrolli ühendust ja Supabase’i seadistust.',
+          passwordRecovery: false,
         });
       }
     };
@@ -46,7 +113,17 @@ export function useSession() {
         } = client.auth.onAuthStateChange((event, session) => {
           if (!active || event === 'INITIAL_SESSION') return;
           revision += 1;
-          setState({ session, loading: false, error: null });
+          setState((prev) => ({
+            session,
+            loading: false,
+            error: null,
+            passwordRecovery:
+              event === 'PASSWORD_RECOVERY'
+                ? true
+                : event === 'SIGNED_OUT' || !session
+                  ? false
+                  : prev.passwordRecovery,
+          }));
         });
         cleanups.push(() => subscription.unsubscribe());
 
@@ -57,11 +134,37 @@ export function useSession() {
             // Aeglane algpäring ei tohi uuemat sisse-/väljalogimist üle kirjutada.
             if (!active || revision !== initialRevision) return;
             if (error) fail();
-            else setState({ session: data.session, loading: false, error: null });
+            else
+              setState((prev) => ({
+                session: data.session,
+                loading: false,
+                error: null,
+                passwordRecovery: data.session ? prev.passwordRecovery : false,
+              }));
           })
           .catch(() => {
             if (revision === initialRevision) fail();
           });
+
+        /** Native'is loeb taastamis- ja OAuth-lingi tokenid, sest detectSessionInUrl on väljas. */
+        const consumeUrl = (url: string | null) => {
+          if (!url) return;
+          applySessionFromUrl(url)
+            .then((result) => {
+              if (!active || result === 'none') return;
+              if (result === 'recovery') {
+                setState((prev) => ({ ...prev, passwordRecovery: true, error: null }));
+              }
+            })
+            .catch(() => {
+              // Kehtetu või juba tarbitud link ei blokeeri tavalist sessiooni.
+            });
+        };
+        void Linking.getInitialURL().then((url) => {
+          if (active) consumeUrl(url);
+        });
+        const linking = Linking.addEventListener('url', ({ url }) => consumeUrl(url));
+        cleanups.push(() => linking.remove());
 
         if (Platform.OS !== 'web') {
           /** Jätab brauseri värskendamise SDK-le, native'is järgib rakenduse aktiivsust. */
@@ -91,13 +194,30 @@ export function useSession() {
     };
   }, [attempt]);
 
-  return {
-    ...state,
-    retry: () => {
-      setState({ session: null, loading: true, error: null });
-      setAttempt((value) => value + 1);
-    },
-  };
+  const clearPasswordRecovery = useCallback(() => {
+    setState((prev) => ({ ...prev, passwordRecovery: false }));
+  }, []);
+
+  const retry = useCallback(() => {
+    setState({ session: null, loading: true, error: null, passwordRecovery: false });
+    setAttempt((value) => value + 1);
+  }, []);
+
+  const value = useMemo(
+    () => ({ ...state, clearPasswordRecovery, retry }),
+    [state, clearPasswordRecovery, retry],
+  );
+
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+
+/** Loeb jagatud sessiooni olekut; peab olema SessionProvider sees. */
+export function useSession(): SessionContextValue {
+  const value = useContext(SessionContext);
+  if (!value) {
+    throw new Error('useSession peab olema SessionProvider sees.');
+  }
+  return value;
 }
 
 /** Loob Auth konto koos nimega; profiilirea loob andmebaasi signup-trigger. */
@@ -123,6 +243,21 @@ export async function loginAccount(email: string, password: string): Promise<voi
   });
   if (error) throw error;
   if (!data.session) throw new Error('Sisselogimine ei tagastanud sessiooni.');
+}
+
+/** Saadab parooli taastamise kirja; redirect peab olema Supabase Redirect URLs nimekirjas. */
+export async function requestPasswordReset(email: string): Promise<void> {
+  const redirectTo = Linking.createURL('reset-password');
+  const { error } = await getSupabase().auth.resetPasswordForEmail(email.trim(), {
+    redirectTo,
+  });
+  if (error) throw error;
+}
+
+/** Salvestab uue parooli pärast taastamislingi avamist (aktiivne recovery-sessioon). */
+export async function updateAccountPassword(password: string): Promise<void> {
+  const { error } = await getSupabase().auth.updateUser({ password });
+  if (error) throw error;
 }
 
 /** Avab Google'i sisselogimise; brauseris taastab sessiooni SDK, mobiilis tagastuslink. */
@@ -201,6 +336,8 @@ export function accountErrorMessage(error: unknown): string {
       return 'Selle e-postiga konto on juba olemas. Proovi sisse logida.';
     case 'weak_password':
       return 'Vali tugevam parool. Kasuta vähemalt 8 tähemärki.';
+    case 'same_password':
+      return 'Uus parool peab erinema praegusest.';
     case 'email_address_invalid':
       return 'Sisesta kehtiv e-posti aadress.';
     case 'over_email_send_rate_limit':
