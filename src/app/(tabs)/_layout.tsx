@@ -16,7 +16,8 @@ import { colors } from '@/theme';
 export default function TabsLayout() {
   return (
     <Tabs style={styles.root}>
-      <TabSlot />
+      {/* flexShrink/minHeight: webil peab slot mahutama sisu, mitte tab bari alla lükkama */}
+      <TabSlot style={styles.slot} />
 
       {/* Nähtav menüü */}
       <TabBar>
@@ -48,5 +49,7 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
+  // TabSlot default on flexShrink: 0 + flexGrow: 1; webil kasvab see sisuga ja surub menüü välja.
+  slot: { flex: 1, flexGrow: 1, flexShrink: 1, minHeight: 0 },
   hidden: { display: 'none' },
 });
