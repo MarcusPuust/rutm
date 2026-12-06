@@ -294,15 +294,57 @@ _Täiendada, kui teegid on paigaldatud (versioonid `package.json`-ist)._
 
 ## 8. Kompileerimine ja paigaldamine (Android)
 
-_Täiendab Liige 2._
+Lühikokkuvõte; detailid ja eeldused on allpool jaotises **Autentimine, profiil, APK build**.
 
 ```bash
 npm install -g eas-cli
 eas login
-eas build -p android --profile preview      # loob .apk faili
+eas build -p android --profile preview      # loob .apk faili (eas.json → preview)
 ```
 
 APK paigaldamine: laadi fail telefoni → ava → luba "tundmatutest allikatest" → paigalda.
+
+---
+
+## Autentimine, profiil, APK build (Liige 2)
+
+Ekraanid 1 **Alustus**, 2 **Logi sisse**, 3 **Registreeru** ja 19 **Profiil**. Sessioon, konto ja suunamine on `src/features/auth/`, profiili andmed `src/features/profile/`. Androidi jagatav APK tuleb EAS Buildi `preview` profiilist.
+
+<p>
+  <img src="docs/design/01-alustus.jpg" width="240" alt="Alustus" />
+  <img src="docs/design/02-logi-sisse.png" width="240" alt="Logi sisse" />
+  <img src="docs/design/03-registreeru-e-postiga.png" width="240" alt="Registreeru" />
+  <img src="docs/design/19-profiil.png" width="240" alt="Profiil" />
+</p>
+
+| Fail | Mida teeb |
+|---|---|
+| `src/features/auth/index.ts` | `useSession()`, e-posti login/register, Google OAuth, väljalogimine, konto kustutamine, eestikeelsed veateated |
+| `src/features/auth/components/AccountForm.tsx` | ühine vorm ekraanidele 2 ja 3 (valideerimine, kinnituskirja olek) |
+| `src/app/(auth)/welcome.tsx` | 1 Alustus – Google, link e-posti voogudesse |
+| `src/app/(auth)/login.tsx`, `register.tsx` | 2–3 – peenikesed ekraanid, mis renderdavad `AccountForm` |
+| `src/features/profile/index.ts` | `useProfile()`, nime ja eesmärkide salvestus, avatar (picker + kärpimine + Storage) |
+| `src/app/(tabs)/profile.tsx` | 19 Profiil – UI, tiimi rida, teavituste olek, väljalogimine, konto kustutamine |
+| `src/app/_layout.tsx` | juursuunamine sessiooni ja onboarding’i oleku järgi (suunamisloogika Liige 2) |
+| `supabase/migrations/20261201191301_create_profiles.sql` | `profiles`, RLS, signup-trigger `rutm_handle_new_user` |
+| `supabase/migrations/20261203153102_create_avatar_storage.sql` | privaatne `avatars` bucket, üks JPEG kasutaja kohta |
+| `supabase/functions/delete-account/` | Edge Function: avatar + Auth kasutaja (profiil CASCADE) |
+| `eas.json`, `app.json` | EAS projekt, Android `package`, `preview` → APK |
+
+**Reeglid**
+
+- **Sessioon.** `useSession()` taastab salvestatud sessiooni AsyncStorage’ist, kuulab `onAuthStateChange` sündmusi ja native’is seob auto-refresh’i `AppState`’iga. Juurpaigutus ootab sessiooni enne ekraanide näitamist.
+- **Suunamine.** Pole sisse logitud → `(auth)/welcome`. Sisse logitud, seadistus pooleli → `(onboarding)/goal`. Seadistus tehtud → `(tabs)`. Guard’id on `Stack.Protected` juures (`src/app/_layout.tsx`).
+- **E-post + parool.** Registreerimisel salvestatakse nimi Auth metaandmetesse; profiilirida loob andmebaasi trigger. Kui e-posti kinnitus on sisse lülitatud, näidatakse „Vaata oma postkasti“ ja sisselogimine jääb kinnituse järele.
+- **Google.** `signInWithOAuth` + `expo-web-browser` avatud seanss, tagasisuunamine `rutm://welcome`. Expo Go’s süvaside ei ole usaldusväärne – vaja on development/preview buildi või veebi.
+- **Profiil.** Loetakse ainult enda rida (`profiles` RLS). Muuta saab nime (1–100), nädala eesmärku (2–5 päeva) ja päeva miinimumi (1–1440 min). Tiimi rida tuleb `useTeams()`-ist; teavituste rida näitab seadme loa olekut (Liige 1 hook).
+- **Profiilipilt.** Galeriist valik (`expo-image-picker`), ruudukärbe ja 512×512 JPEG (`expo-image-manipulator`), üleslaadimine teele `{user_id}/avatar.jpg`. Hoidla on privaatne – kuvamiseks tehakse tunniajane allkirjastatud URL. Kui oma pilti pole, kasutatakse kuvamiseks Google’i avatari (ainult `googleusercontent.com`).
+- **Väljalogimine** on `signOut({ scope: 'local' })` – ainult see seade. **Konto kustutamine** kutsub Edge Function’i `delete-account` (Bearer JWT); server kontrollib kasutajat, eemaldab avatari ja kustutab Auth konto.
+- **APK.** `eas.json` profiil `preview`: `distribution: internal`, Android `buildType: apk`. Eeldused: Expo konto, `eas login`, projekt seotud (`app.json` → `extra.eas.projectId`), Android package `com.croccusteam.rutm`. Buildi ajal peavad EAS environment muutujad / saladused andma Supabase URL-i ja anon-võtme (sama mis `.env`). Google OAuth vajab Supabase’is redirect URI-sid buildi scheme’iga (`rutm://…`).
+
+**Andmed.** Konto/parool on Supabase Authis. Rakenduse andmed on `profiles` (`id` = `auth.users.id`). Uue kasutaja peale käivitub `rutm_on_auth_user_created` → rida nimega metaandmetest või „Kasutaja“. RLS: select/update ainult oma real; INSERT kliendile puudub (ainult trigger / service role). Avatar bucket `avatars` lubab ainult teed `{uid}/avatar.jpg`, max 2 MB, `image/jpeg`.
+
+**Testid:** `node tests/run-profiles-db.cjs` (profiilide tabel, RLS; vajab kohalikku PostgreSQL-i / Supabase’i)
 
 ---
 

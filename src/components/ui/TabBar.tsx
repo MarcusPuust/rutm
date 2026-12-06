@@ -73,6 +73,7 @@ export function PlusButton() {
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
+    flexShrink: 0,
     marginHorizontal: spacing.lg,
     padding: 6,
     height: 72,

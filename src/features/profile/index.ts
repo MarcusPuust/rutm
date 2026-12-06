@@ -1,11 +1,11 @@
-/** Sisselogitud kasutaja profiili, nime ja pildi haldus Supabase'is. */
+/** Sisselogitud kasutaja profiili, nime, eesmärkide ja pildi haldus Supabase'is. */
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { isAuthSessionMissingError, type User } from '@supabase/supabase-js';
 import { getSupabase } from '@/lib/supabase';
-import type { ProfileRow } from '@/types/database';
+import type { ProfileRow, ProfileUpdate } from '@/types/database';
 
 type ProfileState =
   | { status: 'loading' }
@@ -122,12 +122,10 @@ export function useProfile() {
     }, [attempt]),
   );
 
-  /** Salvestab ainult avatud profiili omaniku nime ja uuendab vaadet serveri vastusega. */
-  async function saveName(name: string): Promise<void> {
-    const trimmedName = name.trim();
-    if (!trimmedName || trimmedName.length > 100) {
-      throw new Error('Nimi peab olema 1–100 tähemärki.');
-    }
+  /** Uuendab ainult avatud profiili omaniku välju ja kasutab serveri tagastatud väärtusi. */
+  async function saveValues(
+    values: Pick<ProfileUpdate, 'name' | 'weekly_goal_days' | 'min_minutes'>,
+  ): Promise<void> {
     if (state.status !== 'ready') throw new Error('Profiil ei ole laaditud.');
     const profileId = state.profile.id;
     const client = getSupabase();
@@ -140,7 +138,7 @@ export function useProfile() {
 
     const { data: updated, error } = await client
       .from('profiles')
-      .update({ name: trimmedName })
+      .update(values)
       .eq('id', profileId)
       .select('*')
       .single();
@@ -150,6 +148,26 @@ export function useProfile() {
         ? { ...current, profile: updated }
         : current,
     );
+  }
+
+  /** Valideerib ja salvestab kuvatava nime. */
+  async function saveName(name: string): Promise<void> {
+    const trimmedName = name.trim();
+    if (!trimmedName || trimmedName.length > 100) {
+      throw new Error('Nimi peab olema 1–100 tähemärki.');
+    }
+    await saveValues({ name: trimmedName });
+  }
+
+  /** Salvestab mõlemad eesmärgid koos; piirid vastavad andmebaasi reeglitele. */
+  async function saveGoals(weeklyGoalDays: number, minMinutes: number): Promise<void> {
+    if (!Number.isInteger(weeklyGoalDays) || weeklyGoalDays < 2 || weeklyGoalDays > 5) {
+      throw new Error('Nädala eesmärk peab olema 2–5 päeva.');
+    }
+    if (!Number.isInteger(minMinutes) || minMinutes < 1 || minMinutes > 1440) {
+      throw new Error('Päeva miinimum peab olema 1–1440 minutit.');
+    }
+    await saveValues({ weekly_goal_days: weeklyGoalDays, min_minutes: minMinutes });
   }
 
   /** Valib foto ja salvestab ühe väikese JPEG; katkestamine ei muuda profiili. */
@@ -219,5 +237,11 @@ export function useProfile() {
     );
   }
 
-  return { state, saveName, pickAndSaveAvatar, retry: () => setAttempt((value) => value + 1) };
+  return {
+    state,
+    saveName,
+    saveGoals,
+    pickAndSaveAvatar,
+    retry: () => setAttempt((value) => value + 1),
+  };
 }

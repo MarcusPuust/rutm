@@ -1,36 +1,63 @@
 /** Sisselogitud kasutaja tiimid koos liikmetega. Vastutaja: Liige 3 (kasutab ka Liige 6). */
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
+import { getWeekProgress, useActivities } from '@/features/activities';
 import { getSupabase } from '@/lib/supabase';
+import type { Activity } from '@/types';
+import { combineTeamWeek, type TeamWeek } from './progress';
 
-export type TeamWithMembers = {
+type TeamMember = { id: string; name: string; weeklyGoalDays: number; minMinutes: number };
+
+type LoadedTeam = {
   id: string;
   name: string;
   /** Liitumise järjekorras */
-  members: { id: string; name: string }[];
+  members: TeamMember[];
 };
 
+export type TeamWithMembers = LoadedTeam & { week: TeamWeek };
+
 /** Andmebaasi reeglid (RLS) tagastavad ainult kasutaja enda tiimid. */
-async function loadTeams(): Promise<TeamWithMembers[]> {
+async function loadTeams(): Promise<LoadedTeam[]> {
   const { data, error } = await getSupabase()
     .from('teams')
-    .select('id, name, team_members(profiles(id, name))')
+    .select('id, name, team_members(profiles(id, name, weekly_goal_days, min_minutes))')
     .order('created_at')
     .order('joined_at', { referencedTable: 'team_members' });
   if (error) throw error;
   return data.map((team) => ({
     id: team.id,
     name: team.name,
-    members: team.team_members.map((member) => member.profiles),
+    members: team.team_members.map(({ profiles }) => ({
+      id: profiles.id,
+      name: profiles.name,
+      weeklyGoalDays: profiles.weekly_goal_days,
+      minMinutes: profiles.min_minutes,
+    })),
   }));
 }
 
 /**
+ * Tiimi nädal nagu tiimi ekraanil (Liige 6 combineTeamWeek).
+ * Tiimikaaslaste trenne veel pole, seega loetakse ainult kasutaja enda trenne.
+ * @param members tiimi liikmed
+ * @param userId sisselogitud kasutaja
+ * @param own kasutaja enda trennid
+ */
+function teamWeek(members: TeamMember[], userId: string, own: readonly Activity[]): TeamWeek {
+  return combineTeamWeek(
+    members.map((member) => getWeekProgress(member.id === userId ? own : [], member)),
+  );
+}
+
+/**
  * Laeb tiimid iga kord, kui ekraan avatakse; seni jäävad nähtavale eelmised andmed.
+ * @param userId sisselogitud kasutaja
  * @returns teams on null, kuni esimene laadimine õnnestub
  */
-export function useTeams() {
-  const [teams, setTeams] = useState<TeamWithMembers[] | null>(null);
+export function useTeams(userId: string) {
+  const own = useActivities();
+  const [teams, setTeams] = useState<LoadedTeam[] | null>(null);
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(() => {
@@ -49,5 +76,9 @@ export function useTeams() {
   }, []);
   useFocusEffect(load);
 
-  return { teams, failed, retry: load };
+  return {
+    teams: teams?.map((team) => ({ ...team, week: teamWeek(team.members, userId, own) })) ?? null,
+    failed,
+    retry: load,
+  };
 }

@@ -20,6 +20,7 @@ import { colors } from '@/theme';
 import { configureNotifications, useNotificationNavigation } from '@/features/notifications';
 import { AppText, Button, Screen } from '@/components/ui';
 import { useSession } from '@/features/auth';
+import { useOnboardingStatus } from '@/features/onboarding';
 
 // Käivitame teavituste seadistuse (kuvamine ja Androidi kanalid) rakenduse laadimist ootama panemata.
 // Seadistuse tõrge logitakse hoiatusena ega takista rakenduse käivitumist.
@@ -37,6 +38,7 @@ export const unstable_settings = {
 export default function RootLayout() {
   const navigation = useRootNavigationState();
   const { session, loading, error, retry } = useSession();
+  const onboarding = useOnboardingStatus(session?.user.id);
   const [fontsLoaded] = useFonts({
     SpaceGrotesk_500Medium,
     SpaceGrotesk_700Bold,
@@ -45,26 +47,41 @@ export default function RootLayout() {
     Inter_600SemiBold,
   });
 
-  // Kaitstud sihtkohti avame alles siis, kui sessioon ja navigatsioon on valmis.
+  // Teavitused ei tohi uut kasutajat pooleliolevast seadistusest välja suunata.
   useNotificationNavigation(
-    Boolean(fontsLoaded && !loading && !error && session && navigation?.key),
+    Boolean(
+      fontsLoaded &&
+      !loading &&
+      !error &&
+      session &&
+      !onboarding.loading &&
+      !onboarding.error &&
+      onboarding.completed &&
+      navigation?.key,
+    ),
   );
 
-  // Õiget ekraani ei valita enne fondi ja salvestatud sessiooni laadimist.
-  if (!fontsLoaded || loading) {
+  // Õiget ekraani ei valita enne fondi, sessiooni ja seadistuse oleku laadimist.
+  if (!fontsLoaded || loading || onboarding.loading) {
     return (
       <Screen style={styles.status}>
-        <ActivityIndicator color={colors.ink} accessibilityLabel="Sessiooni taastamine" />
+        <ActivityIndicator
+          color={colors.ink}
+          accessibilityLabel={
+            onboarding.loading ? 'Seadistuse kontrollimine' : 'Sessiooni taastamine'
+          }
+        />
       </Screen>
     );
   }
-  if (error) {
+  const statusError = error ?? onboarding.error;
+  if (statusError) {
     return (
       <Screen style={styles.status}>
         <AppText color="danger" accessibilityRole="alert">
-          {error}
+          {statusError}
         </AppText>
-        <Button label="Proovi uuesti" onPress={retry} />
+        <Button label="Proovi uuesti" onPress={error ? retry : onboarding.retry} />
       </Screen>
     );
   }
@@ -76,13 +93,15 @@ export default function RootLayout() {
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
       >
         <Stack.Protected guard={Boolean(session)} redirectTo="/welcome">
-          <Stack.Screen name="(tabs)" />
-          {/* Onboarding'u lõpetamise kontroll lisandub eraldi sammus. */}
+          <Stack.Protected guard={onboarding.completed} redirectTo="/goal">
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="record" options={{ presentation: 'fullScreenModal' }} />
+            <Stack.Screen name="dev/ui" />
+          </Stack.Protected>
+          {/* /invite jääb kättesaadavaks ka hiljem tiimi loomisel või liitumisel. */}
           <Stack.Screen name="(onboarding)" />
-          <Stack.Screen name="record" options={{ presentation: 'fullScreenModal' }} />
-          <Stack.Screen name="dev/ui" />
         </Stack.Protected>
-        <Stack.Protected guard={!session} redirectTo="/">
+        <Stack.Protected guard={!session} redirectTo={onboarding.completed ? '/' : '/goal'}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>

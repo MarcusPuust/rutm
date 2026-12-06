@@ -7,7 +7,7 @@ import { AppText, Button, Screen } from '@/components/ui';
 import { colors, spacing, sizes } from '@/theme';
 import { accountErrorMessage, loginWithGoogle } from '@/features/auth';
 
-/** Apple ja foto lisanduvad hiljem. */
+/** Alustus: Google või e-post (login/register). */
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
@@ -41,13 +41,6 @@ export default function WelcomeScreen() {
       </View>
 
       <View style={styles.actions}>
-        <Button
-          label="Jätka Apple’iga"
-          variant="dark"
-          disabled
-          accessibilityState={{ disabled: true }}
-          style={styles.disabled}
-        />
         <Button
           label={busy ? 'Palun oota…' : 'Jätka Google’iga'}
           variant="secondary"
