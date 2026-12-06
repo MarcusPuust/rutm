@@ -377,14 +377,13 @@ Ekraanid 4–8 **seadistus** (nädala eesmärk, õigused, tiim) ja 9 **Täna**. 
 - **Terviseandmed:** Health Connecti / Apple Healthi ühendus vajab development buildi, praegu on olemas ainult ekraan (lisaosa).
 - **Teavitused:** kui luba antakse, ajastatakse nädala meeldetuletus (Liige 1 kood).
 - **Tiim** on 2–6 liiget, nimi 1–50 märki. Kutsekood on 6 märki ilma segi minevate I, O, 0 ja 1-ta; tühikud ja väiketähed ei loe. Kutselink avab liitumise kohe täidetud koodiga. "Alustan praegu üksi" lõpetab seadistuse ilma tiimita.
-- **Seadistus lõpeb** "Valmis" vajutusega: profiili salvestatakse `onboarding_completed_at`.
+- **Seadistus lõpeb** "Valmis" vajutusega: profiili salvestatakse `onboarding_completed_at` ja juurpaigutus (Liige 2 suunamine) laseb kasutaja Täna ekraanile. Kui seadistus on pooleli, suunatakse kasutaja tagasi ekraanile 4.
 - **Täna:** sinu rütm ja nädal tulevad Liige 5 loogikast (`getStreak`, `getWeekProgress`), tiimi kaart näitab tiimi nädalat Liige 6 reegliga (`combineTeamWeek`). Ilma tiimita on kaart "Sul pole veel tiimi", mis avab ekraani 8.
 
 **Andmed.** Tiimid ja liikmed on Supabase'is. Klient tabelitesse otse ei kirjuta: tiimi loomine ja liitumine käivad ainult andmebaasi funktsioonide `create_team` ja `join_team` kaudu. RLS: tiimi ja selle liikmeid näevad ainult liikmed, tiimikaaslaste profiile (nimi, eesmärk) ainult tiimikaaslased. Liitumisel lukustatakse tiimi rida, et kaks korraga liitujat ei ületaks 6 liikme piiri.
 
 **Teadaolevad piirangud**
 
-- Automaatne suunamine seadistusse puudub (`src/app/_layout.tsx`): uus kasutaja jõuab kohe Täna ekraanile. Väli `onboarding_completed_at` on olemas, kontroll lisandub eraldi.
 - Trennid on veel näidisandmed (Liige 5), seega loevad Täna rütm ja tiimi nädal ainult sinu enda trenne. Tiimikaaslaste osa on 0, kuni tabel `activities` on olemas.
 - Expo Go's on kutselink kujul `exp://…`, rakenduses `rutm://invite?code=…`.
 - Expo Go's küsitakse load Expo Go nimel. Kui luba on juba antud või keelatud, süsteemi akent enam ei tule.
