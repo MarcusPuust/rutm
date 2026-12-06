@@ -9,6 +9,7 @@ import { AppText, Avatar, Button, Card, Icon, Screen, TextField } from '@/compon
 import { useProfile } from '@/features/profile';
 import { useTeams } from '@/features/team';
 import { useNotificationSettings } from '@/features/notifications';
+import { useHealthSettings } from '@/features/onboarding';
 import { deleteAccount, logoutAccount } from '@/features/auth';
 import { colors, radius, sizes, spacing } from '@/theme';
 
@@ -19,6 +20,7 @@ export default function ProfileScreen() {
   const { state, retry, saveName, saveGoals, pickAndSaveAvatar } = useProfile();
   const { teams, failed: teamsFailed, retry: retryTeams } = useTeams();
   const notificationSettings = useNotificationSettings();
+  const healthSettings = useHealthSettings();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const logoutPending = useRef(false);
@@ -304,7 +306,11 @@ export default function ProfileScreen() {
       title: 'Seaded',
       // Ühendamata seadeid ei esitata konto tegelike õiguste ega ühendustena.
       rows: [
-        { label: 'Terviseandmed', value: 'Lisandub hiljem' },
+        {
+          label: 'Terviseandmed',
+          value: healthSettings.label,
+          onPress: healthSettings.onPress,
+        },
         {
           label: 'Teavitused',
           value: notificationSettings.label,
@@ -549,7 +555,8 @@ export default function ProfileScreen() {
           />
         )}
         <AppText variant="caption" color="muted" style={styles.notice}>
-          Terviseandmete ühendamine lisandub hiljem. Teavituste luba kehtib selle seadme kohta.
+          Terviseandmete lugemine lisandub hiljem, praegu salvestatakse selles seadmes ainult sinu
+          nõusolek. Teavituste luba kehtib selle seadme kohta.
         </AppText>
       </View>
     </Screen>

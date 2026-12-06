@@ -41,10 +41,14 @@ async function loadTeams(): Promise<LoadedTeam[]> {
  * Tiimi nädal nagu tiimi ekraanil (Liige 6 combineTeamWeek).
  * Tiimikaaslaste trenne veel pole, seega loetakse ainult kasutaja enda trenne.
  * @param members tiimi liikmed
- * @param userId sisselogitud kasutaja
+ * @param userId sisselogitud kasutaja (puudub → kõigi päevad 0)
  * @param own kasutaja enda trennid
  */
-function teamWeek(members: TeamMember[], userId: string, own: readonly Activity[]): TeamWeek {
+function teamWeek(
+  members: TeamMember[],
+  userId: string | undefined,
+  own: readonly Activity[],
+): TeamWeek {
   return combineTeamWeek(
     members.map((member) => getWeekProgress(member.id === userId ? own : [], member)),
   );
@@ -52,10 +56,10 @@ function teamWeek(members: TeamMember[], userId: string, own: readonly Activity[
 
 /**
  * Laeb tiimid iga kord, kui ekraan avatakse; seni jäävad nähtavale eelmised andmed.
- * @param userId sisselogitud kasutaja
+ * @param userId sisselogitud kasutaja; profiil vajab ainult nimesid ja võib selle ära jätta
  * @returns teams on null, kuni esimene laadimine õnnestub
  */
-export function useTeams(userId: string) {
+export function useTeams(userId?: string) {
   const own = useActivities();
   const [teams, setTeams] = useState<LoadedTeam[] | null>(null);
   const [failed, setFailed] = useState(false);
