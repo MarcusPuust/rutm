@@ -30,7 +30,14 @@ interface Props {
   sharingError?: string | null;
 }
 
-/** Kokkuvõtte vaade; onDone puudumisel on tegemist ainult ajaloo detailvaatega. */
+/**
+ * Ühine kokkuvõtte komponent uue ja varasema treeningu kuvamiseks.
+ *
+ * Uue treeningu puhul võimaldab onDone kinnitada jagamise valiku.
+ * Ajaloo detailvaates onDone puudub ning andmeid saab ainult vaadata.
+ *
+ * Andmebaasipäringud tehakse ekraaniloogikas, mitte siin komponendis.
+ */
 export function ActivitySummary({
   activity,
   activities,
@@ -43,7 +50,8 @@ export function ActivitySummary({
   const [shared, setShared] = useState(activity.sharedToTeam);
   const insets = useSafeAreaInsets();
   const started = new Date(activity.startedAt);
-  // Uus trenn läheb progressi arvesse juba eelvaates, kuid ainult üks kord.
+  // Treening on juba Supabase'i salvestatud.
+  // Väldime selle kahekordset arvestamist päeva ja nädala progressis.
   const all = [...activities.filter((item) => item.id !== activity.id), activity];
   const dayComplete = activeDayKeys(all, goal.minMinutes).has(dayKey(started));
   const week = getWeekProgress(all, goal, started);
@@ -58,9 +66,13 @@ export function ActivitySummary({
     hour12: false,
   });
   const pace = activityPace(activity);
+  // Eemaldame vigased tempoväärtused ja järjestame
+  // vahetulemused kilomeetrite läbimise järjekorras.
   const splits = [...activity.splits]
     .filter((split) => Number.isFinite(split.paceSeconds) && split.paceSeconds > 0)
     .sort((a, b) => a.km - b.km);
+  // Kiireim kilomeeter määrab võrdlusaluse graafilistele ribadele.
+  // Väiksem sekundite arv tähendab kiiremat tempot
   const fastest = Math.min(...splits.map((split) => split.paceSeconds));
   return (
     <Screen scroll style={[styles.screen, { paddingBottom: Math.max(insets.bottom, spacing.xxl) }]}>

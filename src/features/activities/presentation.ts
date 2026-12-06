@@ -14,13 +14,25 @@ export function formatShortDate(date: Date): string {
   return `${['P', 'E', 'T', 'K', 'N', 'R', 'L'][date.getDay()]}, ${date.toLocaleDateString('et-EE', { day: 'numeric', month: 'short' })}`;
 }
 
-/** Treeningu kestuse ja distantsi põhjal arvutatud keskmine tempo. */
+/**
+ * Treeningu kestuse ja distantsi põhjal arvutatud keskmine tempo.
+ *
+ * Alla 50 meetri pikkuse distantsi korral tempot ei kuvata,
+ * sest nii lühikese marsruudi puhul võib tulemus olla eksitav.
+ * Kuvamisel ümardatakse tempo täissekunditeni.
+ */
 export function activityPace(activity: Activity): string {
   const pace = paceSecondsPerKm(activity.durationSeconds, activity.distanceMeters);
   return formatPace(pace !== null && pace > 0 ? Math.round(pace) : null);
 }
 
-/** Kuu kogukestus lühikesel kujul. */
+/**
+ * Vormindab kuu treeningute kogukestuse statistikakaardi jaoks.
+ *
+ * Alla minuti pikkune kestus kuvatakse sekunditäpsusega.
+ * Pikem kestus kuvatakse täisminutites või tundides ja minutites,
+ * et väärtus mahuks ka väiksemale telefoniekraanile.
+ */
 export function formatTotalTime(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60)

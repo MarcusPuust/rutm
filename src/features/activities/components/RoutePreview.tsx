@@ -1,4 +1,10 @@
-/** Ajutine GPS-marsruudi eelvaade; TODO (Liige 4): kasutada ühist RouteMap komponenti. */
+/**
+ * GPS-marsruudi lihtsustatud SVG-eelvaade.
+ * Vastutaja: Liige 5
+ *
+ * Kasutatakse tiimipostituse detailvaates marsruudi kuvamiseks
+ * ilma interaktiivse kaardita.
+ */
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import { AppText, Card, Icon } from '@/components/ui';
@@ -21,6 +27,9 @@ export function RoutePreview({ route }: { route: RoutePoint[] }) {
   const padding = spacing.xxl;
   const lat0 = points[0].lat;
   const lng0 = points[0].lng;
+  // Teisendame geograafilised koordinaadid tasapinnale.
+  // Pikkuskraadi korrigeerime laiuskraadi koosinusega,
+  // et marsruudi proportsioonid oleksid ligikaudu õiged.
   const projected = points.map(({ lat, lng }) => ({
     x: (lng - lng0) * Math.cos((lat0 * Math.PI) / 180),
     y: lat0 - lat,
@@ -31,10 +40,13 @@ export function RoutePreview({ route }: { route: RoutePoint[] }) {
   const maxX = Math.max(...xs);
   const minY = Math.min(...ys);
   const maxY = Math.max(...ys);
+  // Valime ühtse mõõtkava, et kogu marsruut mahuks
+  // eelvaatesse ilma selle proportsioone moonutamata.
   const scale = Math.min(
     (width - 2 * padding) / Math.max(maxX - minX, 0.000001),
     (height - 2 * padding) / Math.max(maxY - minY, 0.000001),
   );
+  // Paigutame skaleeritud marsruudi eelvaate keskele.
   const normalized = projected.map(({ x, y }) => ({
     x: width / 2 + (x - (minX + maxX) / 2) * scale,
     y: height / 2 + (y - (minY + maxY) / 2) * scale,
@@ -70,7 +82,7 @@ export function RoutePreview({ route }: { route: RoutePoint[] }) {
         />
       </Svg>
       <AppText variant="caption" color="muted" style={styles.caption}>
-        Marsruudi eelvaade · kaart lisandub hiljem
+        Marsruudi eelvaade
       </AppText>
     </View>
   );

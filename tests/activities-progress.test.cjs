@@ -1,4 +1,14 @@
-/** Liige 5: ühise arvutusloogika testid (Node 22+). */
+/**
+ * Liige 5: ühise arvutusloogika automaattestid.
+ *
+ * Kontrollib aktiivseid päevi, nädala progressi, rütmi,
+ * kuu statistikat ja kalendri kuupäevade paigutust.
+ *
+ * Käivitamine (Node.js 22.6+):
+ * node --experimental-strip-types --test tests/activities-progress.test.cjs
+ *
+ * Testid ei vaja Supabase'i ühendust ega töötavat Expo rakendust.
+ */
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const {
@@ -14,6 +24,8 @@ const {
 const goal = { minMinutes: 15, weeklyGoalDays: 3 };
 const date = (day, month = 10, year = 2026) => new Date(year, month - 1, day, 12);
 let id = 0;
+// Loome sõltumatud testtreeningud unikaalsete ID-dega,
+// et arvutusloogikat saaks kontrollida ilma pärisandmeteta.
 const activity = (d, durationSeconds = 900, distanceMeters = 1000) => ({
   id: String(++id),
   userId: 'u1',

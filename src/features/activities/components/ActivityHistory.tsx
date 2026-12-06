@@ -64,8 +64,12 @@ export function ActivityHistory({ activities, goal, onOpen }: Props) {
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   const [filter, setFilter] = useState<Filter>('all');
+  // Kuu statistika põhineb kõigil valitud kuu treeningutel.
   const stats = getMonthStatistics(activities, month, goal.minMinutes);
+  // Rütm arvutatakse kogu treeninguajaloo, mitte ainult valitud kuu põhjal.
   const streak = getStreak(activities, goal);
+  // Treeninguliigi filter mõjutab ainult nimekirja,
+  // mitte kalendrit ega kuu kogustatistikat.
   const visible = stats.activities.filter(
     (activity) => filter === 'all' || activity.type === filter,
   );
