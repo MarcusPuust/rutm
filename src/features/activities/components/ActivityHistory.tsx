@@ -47,7 +47,7 @@ function ActivityRow({
         </View>
         <AppText variant="label">
           {formatDuration(activity.durationSeconds)} · {formatDistance(activity.distanceMeters)}
-          {activity.type === 'run' && pace !== '–' ? ` · ${pace} /km` : ''}
+          {pace !== '–' ? ` · ${pace} /km` : ''}
         </AppText>
         <AppText variant="caption" color="muted">
           Rütm
