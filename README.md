@@ -371,11 +371,6 @@ Tunnel teeb arvutist avaliku aadressi, nii et QR-kood töötab ka teises võrgus
 
 Rakenduse disain ja projekti alus: kõigi ekraanide (1–21) ja logo disain, projekti struktuur ja tööjaotus, Expo projekt, teema, ühised komponendid, alumine menüü ja teavitused (ekraanid 20–21).
 
-<p>
-  <img src="docs/design/20-teavitused-lukustuskuva.jpg" width="240" alt="Teavitused lukustuskuval" />
-  <img src="docs/design/21-teavitus-avaekraan.png" width="240" alt="Teavitus avaekraanil" />
-</p>
-
 | Fail | Mida teeb |
 |---|---|
 | `docs/design/` | rakenduse disain: kõik 21 ekraani ja logo (värvid, fondid, komponendid, voog). Ekraanide numbrid on samad, mis tööjaotuses ja koodis |
