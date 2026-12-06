@@ -1,32 +1,32 @@
 /** Ekraan 6: Terviseandmed. Vastutaja: Liige 3. */
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Button, Card, Icon, Screen, ScreenHeader, StepIndicator } from '@/components/ui';
+import { healthService as service, saveHealthConsent } from '@/features/onboarding';
 import { Logo } from '@/features/onboarding/components/Logo';
 import { colors, radius, spacing } from '@/theme';
-
-const service = Platform.OS === 'android' ? 'Health Connect' : 'Apple Health';
 
 function next() {
   router.push('/notifications');
 }
 
-/** TODO: päris ühendus vajab development buildi (lisa, mitte MVP). */
-function connect() {
-  Alert.alert(service, 'Terviseandmete ühendamine lisandub hiljem.');
-  next();
-}
-
 /** Märkeruuduga rida; vajutada saab tervet rida. */
-function CheckRow({ label }: { label: string }) {
-  const [checked, setChecked] = useState(true);
+function CheckRow({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked }}
-      onPress={() => setChecked(!checked)}
+      onPress={() => onChange(!checked)}
       style={styles.row}
     >
       <AppText style={styles.rowLabel}>{label}</AppText>
@@ -38,6 +38,30 @@ function CheckRow({ label }: { label: string }) {
 }
 
 export default function HealthScreen() {
+  const [writeWorkouts, setWriteWorkouts] = useState(true);
+  const [readOther, setReadOther] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  /** Salvestab nõusoleku; päris andmete lugemine vajab development buildi (lisa, mitte MVP). */
+  async function connect() {
+    if (!writeWorkouts && !readOther) {
+      next();
+      return;
+    }
+    setSaving(true);
+    setFailed(false);
+    try {
+      await saveHealthConsent({ writeWorkouts, readOther });
+      Alert.alert(service, 'Nõusolek salvestatud. Trennide lugemine lisandub hiljem.');
+      next();
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <Screen scroll style={styles.screen}>
       <ScreenHeader
@@ -61,9 +85,17 @@ export default function HealthScreen() {
       </View>
 
       <Card style={styles.options}>
-        <CheckRow label={`Salvesta Rütmi trennid ${service}i`} />
+        <CheckRow
+          label={`Salvesta Rütmi trennid ${service}i`}
+          checked={writeWorkouts}
+          onChange={setWriteWorkouts}
+        />
         <View style={styles.divider} />
-        <CheckRow label="Loe teistes äppides ja kellas tehtud trenne" />
+        <CheckRow
+          label="Loe teistes äppides ja kellas tehtud trenne"
+          checked={readOther}
+          onChange={setReadOther}
+        />
       </Card>
 
       <View style={styles.info}>
@@ -74,7 +106,17 @@ export default function HealthScreen() {
       </View>
 
       <View style={styles.spacer} />
-      <Button label={`Ühenda ${service}`} onPress={connect} />
+      {failed && (
+        <AppText color="danger" accessibilityRole="alert">
+          Nõusoleku salvestamine ebaõnnestus. Proovi uuesti.
+        </AppText>
+      )}
+      <Button
+        label={saving ? 'Palun oota…' : `Ühenda ${service}`}
+        onPress={connect}
+        disabled={saving}
+        style={saving && styles.disabled}
+      />
     </Screen>
   );
 }
@@ -117,4 +159,5 @@ const styles = StyleSheet.create({
   info: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   infoText: { flex: 1, fontSize: 14 },
   spacer: { flex: 1 },
+  disabled: { opacity: 0.5 },
 });
