@@ -5,6 +5,7 @@
  * Ekraanid kutsuvad ainult neid. Andmed:
  *  - tiim ja liikmed: Supabase (useCurrentTeam.ts)
  *  - kasutaja enda trennid: Liige 5 andmeallikas (useActivities)
+ *  - tiimikaaslaste jagatud trennid: Supabase (useTeammateActivities.ts)
  *  - hood, müksud: Supabase (repository.ts, tabelid reactions ja nudges)
  * Nädala ja rütmi arvutus tuleb Liige 5 loogikast (features/activities).
  */
@@ -45,6 +46,7 @@ import {
   type TeamWeek,
 } from './progress';
 import { useCurrentTeam, type CurrentTeamState } from './useCurrentTeam';
+import { useTeammateActivities } from './useTeammateActivities';
 
 /** Ühe liikme rida ülevaates. */
 export interface MemberWeek {
@@ -106,6 +108,11 @@ function useTeamContext(): { ctx: TeamContext | null; status: TeamStatus; retry:
   const own = useActivities();
   const store = useTeamState();
   const meId = state.status === 'ready' ? state.me.id : null;
+  const teammateIds =
+    state.status === 'ready'
+      ? state.members.map((member) => member.id).filter((id) => id !== meId)
+      : [];
+  const teammates = useTeammateActivities(teammateIds);
   // Hood ja müksud värskendatakse iga kord, kui ekraan avatakse. Vea korral jäävad
   // nähtavale eelmised andmed – tiimi ekraan töötab ka siis.
   useFocusEffect(
@@ -115,9 +122,12 @@ function useTeamContext(): { ctx: TeamContext | null; status: TeamStatus; retry:
   );
   if (state.status !== 'ready') return { ctx: null, status: state, retry };
 
-  // Liige 5 andmeallikas sisaldab ainult sisselogitud kasutaja trenne (nagu Täna ekraanil).
-  // TODO (Supabase): tiimikaaslaste jagatud trennid tabelist activities.
-  const activities = own.map((activity) => ({ ...activity, userId: state.me.id }));
+  // Enda kõik trennid (Liige 5) + tiimikaaslaste jagatud trennid.
+  // Tiimikaaslase jagamata trenne RLS ei anna, seega need tema nädalas ei loe.
+  const activities = [
+    ...own.map((activity) => ({ ...activity, userId: state.me.id })),
+    ...teammates,
+  ];
   return {
     ctx: {
       me: state.me,
