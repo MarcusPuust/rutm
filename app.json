@@ -2,6 +2,7 @@
   "expo": {
     "name": "Rütm",
     "slug": "rutm",
+    "owner": "croccus-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -10,6 +11,8 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.croccusteam.rutm",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#EEF1EA",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -45,6 +48,11 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f09dba20-971a-47a9-b8ff-e33035b0c313"
+      }
     }
   }
 }

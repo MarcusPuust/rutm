@@ -1,18 +1,24 @@
 /**
  * Ekraan 19: sisselogitud kasutaja profiil Supabase'ist.
- * Nime ja pilti saab muuta ning konto kustutada; muud seaded lisanduvad hiljem.
+ * Nime, pilti ja eesmärke saab muuta ning konto kustutada; tiimi andmed tulevad Supabase'ist.
  */
 import { useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { AppText, Avatar, Button, Card, Icon, Screen, TextField } from '@/components/ui';
 import { useProfile } from '@/features/profile';
+import { useTeams } from '@/features/team';
+import { useNotificationSettings } from '@/features/notifications';
 import { deleteAccount, logoutAccount } from '@/features/auth';
 import { colors, radius, sizes, spacing } from '@/theme';
 
-/** Kuvab profiili ja nime muutmise vormi; päringud jäävad profile-feature'isse. */
+type ProfileSettingRow = { label: string; value: string; onPress?: () => void };
+
+/** Kuvab profiili ja muutmisvormid; päringud jäävad feature-moodulitesse. */
 export default function ProfileScreen() {
-  const { state, retry, saveName, pickAndSaveAvatar } = useProfile();
+  const { state, retry, saveName, saveGoals, pickAndSaveAvatar } = useProfile();
+  const { teams, failed: teamsFailed, retry: retryTeams } = useTeams();
+  const notificationSettings = useNotificationSettings();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const logoutPending = useRef(false);
@@ -26,7 +32,53 @@ export default function ProfileScreen() {
   const [savingAvatar, setSavingAvatar] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const avatarPending = useRef(false);
-  const editing = savingName || savingAvatar;
+  const [goalEdit, setGoalEdit] = useState<{
+    userId: string;
+    days: number;
+    minutes: string;
+  } | null>(null);
+  const [savingGoals, setSavingGoals] = useState(false);
+  const [goalError, setGoalError] = useState<string | null>(null);
+  const goalsPending = useRef(false);
+  const editing = savingName || savingAvatar || savingGoals;
+
+  /** Kontrollib päevade ja minutite piire ning jätab vea korral sisestuse alles. */
+  async function handleSaveGoals(): Promise<void> {
+    if (
+      !goalEdit ||
+      state.status !== 'ready' ||
+      goalEdit.userId !== state.profile.id ||
+      goalsPending.current ||
+      savePending.current ||
+      avatarPending.current ||
+      logoutPending.current ||
+      deletePending.current
+    ) {
+      return;
+    }
+    const minutes = Number(goalEdit.minutes.trim());
+    if (
+      !/^\d+$/.test(goalEdit.minutes.trim()) ||
+      !Number.isInteger(minutes) ||
+      minutes < 1 ||
+      minutes > 1440
+    ) {
+      setGoalError('Sisesta täisarv vahemikus 1–1440 minutit.');
+      return;
+    }
+    goalsPending.current = true;
+    setSavingGoals(true);
+    setGoalError(null);
+    try {
+      await saveGoals(goalEdit.days, minutes);
+      setGoalEdit(null);
+    } catch {
+      setGoalError('Eesmärkide salvestamine ebaõnnestus. Proovi uuesti.');
+    } finally {
+      goalsPending.current = false;
+      setSavingGoals(false);
+    }
+  }
 
   /** Hoidub teistest kontotoimingutest, kuni fotovalik ja üleslaadimine on lõppenud. */
   async function handlePickAvatar(): Promise<void> {
@@ -34,7 +86,8 @@ export default function ProfileScreen() {
       avatarPending.current ||
       savePending.current ||
       logoutPending.current ||
-      deletePending.current
+      deletePending.current ||
+      goalsPending.current
     ) {
       return;
     }
@@ -60,7 +113,8 @@ export default function ProfileScreen() {
       savePending.current ||
       logoutPending.current ||
       deletePending.current ||
-      avatarPending.current
+      avatarPending.current ||
+      goalsPending.current
     ) {
       return;
     }
@@ -90,7 +144,8 @@ export default function ProfileScreen() {
       deletePending.current ||
       savePending.current ||
       logoutPending.current ||
-      avatarPending.current
+      avatarPending.current ||
+      goalsPending.current
     ) {
       return;
     }
@@ -122,7 +177,8 @@ export default function ProfileScreen() {
       logoutPending.current ||
       savePending.current ||
       deletePending.current ||
-      avatarPending.current
+      avatarPending.current ||
+      goalsPending.current
     ) {
       return;
     }
@@ -200,13 +256,48 @@ export default function ProfileScreen() {
   }
 
   const { profile, email, avatarUrl } = state;
-  const sections = [
+  const openGoals = () => {
+    setGoalEdit({
+      userId: profile.id,
+      days: profile.weekly_goal_days,
+      minutes: String(profile.min_minutes),
+    });
+    setGoalError(null);
+  };
+  const teamValue = teamsFailed
+    ? 'Laadimine ebaõnnestus – proovi uuesti'
+    : teams === null
+      ? 'Laadin…'
+      : teams.length === 0
+        ? 'Loo tiim või liitu'
+        : teams.length === 1
+          ? teams[0].name
+          : `${teams[0].name} (+${teams.length - 1})`;
+  const sections: { title: string; rows: ProfileSettingRow[] }[] = [
     {
       title: 'Minu rütm',
       rows: [
-        { label: 'Nädala eesmärk', value: `${profile.weekly_goal_days} päeva` },
-        { label: 'Päev loeb alates', value: `${profile.min_minutes} min` },
-        { label: 'Tiim', value: 'Lisandub hiljem' },
+        {
+          label: 'Nädala eesmärk',
+          value: `${profile.weekly_goal_days} päeva`,
+          onPress: openGoals,
+        },
+        {
+          label: 'Päev loeb alates',
+          value: `${profile.min_minutes} min`,
+          onPress: openGoals,
+        },
+        {
+          label: 'Tiim',
+          value: teamValue,
+          onPress: teamsFailed
+            ? () => {
+                retryTeams();
+              }
+            : teams === null
+              ? undefined
+              : () => router.push(teams.length > 0 ? '/team' : '/invite'),
+        },
       ],
     },
     {
@@ -214,7 +305,11 @@ export default function ProfileScreen() {
       // Ühendamata seadeid ei esitata konto tegelike õiguste ega ühendustena.
       rows: [
         { label: 'Terviseandmed', value: 'Lisandub hiljem' },
-        { label: 'Teavitused', value: 'Lisandub hiljem' },
+        {
+          label: 'Teavitused',
+          value: notificationSettings.label,
+          onPress: notificationSettings.onPress,
+        },
         { label: 'Ühikud', value: 'km' },
       ],
     },
@@ -314,8 +409,13 @@ export default function ProfileScreen() {
           </AppText>
           <Card style={styles.settingsCard}>
             {section.rows.map((row, index) => (
-              <View
+              <Pressable
                 key={row.label}
+                accessible={Boolean(row.onPress)}
+                accessibilityRole={row.onPress ? 'button' : undefined}
+                accessibilityState={row.onPress ? { disabled: editing } : undefined}
+                disabled={editing || !row.onPress}
+                onPress={row.onPress}
                 style={[styles.row, index < section.rows.length - 1 && styles.divider]}
               >
                 <AppText style={styles.rowLabel}>{row.label}</AppText>
@@ -323,11 +423,71 @@ export default function ProfileScreen() {
                   <AppText color="muted" style={styles.valueText}>
                     {row.value}
                   </AppText>
-                  <Icon name="forward" size={spacing.lg} color={colors.muted} />
+                  {row.onPress && <Icon name="forward" size={spacing.lg} color={colors.muted} />}
                 </View>
-              </View>
+              </Pressable>
             ))}
           </Card>
+          {section.title === 'Minu rütm' && goalEdit?.userId === profile.id && (
+            <Card style={styles.editor}>
+              <AppText variant="heading">Muuda eesmärke</AppText>
+              <AppText>Nädala eesmärk</AppText>
+              <View style={styles.editActions}>
+                {[2, 3, 4, 5].map((days) => (
+                  <Button
+                    key={days}
+                    label={String(days)}
+                    accessibilityLabel={`${days} päeva nädalas`}
+                    accessibilityState={{ selected: goalEdit.days === days, disabled: editing }}
+                    variant={goalEdit.days === days ? 'dark' : 'secondary'}
+                    disabled={editing}
+                    onPress={() => {
+                      setGoalEdit((current) => (current ? { ...current, days } : current));
+                      setGoalError(null);
+                    }}
+                    style={styles.editButton}
+                  />
+                ))}
+              </View>
+              <TextField
+                label="Päev loeb alates (min)"
+                value={goalEdit.minutes}
+                onChangeText={(minutes) => {
+                  setGoalEdit((current) => (current ? { ...current, minutes } : current));
+                  setGoalError(null);
+                }}
+                keyboardType="number-pad"
+                maxLength={4}
+                hint="1–1440 minutit päevas"
+                editable={!editing}
+                returnKeyType="done"
+                onSubmitEditing={() => void handleSaveGoals()}
+                error={goalError ?? undefined}
+              />
+              <AppText variant="caption" color="muted">
+                Muudatus mõjutab ka varasemate nädalate progressi arvutamist.
+              </AppText>
+              <View style={styles.editActions}>
+                <Button
+                  label={savingGoals ? 'Salvestan…' : 'Salvesta'}
+                  onPress={() => void handleSaveGoals()}
+                  disabled={editing}
+                  accessibilityState={{ disabled: editing, busy: savingGoals }}
+                  style={styles.editButton}
+                />
+                <Button
+                  label="Tühista"
+                  variant="secondary"
+                  disabled={editing}
+                  onPress={() => {
+                    setGoalEdit(null);
+                    setGoalError(null);
+                  }}
+                  style={styles.editButton}
+                />
+              </View>
+            </Card>
+          )}
         </View>
       ))}
 
@@ -389,7 +549,7 @@ export default function ProfileScreen() {
           />
         )}
         <AppText variant="caption" color="muted" style={styles.notice}>
-          Eesmärkide muutmine lisandub hiljem.
+          Terviseandmete ühendamine lisandub hiljem. Teavituste luba kehtib selle seadme kohta.
         </AppText>
       </View>
     </Screen>
