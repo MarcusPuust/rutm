@@ -8,6 +8,7 @@ import { router } from 'expo-router';
 import { AppText, Avatar, Button, Card, Icon, Screen, TextField } from '@/components/ui';
 import { useProfile } from '@/features/profile';
 import { useTeams } from '@/features/team';
+import { useNotificationSettings } from '@/features/notifications';
 import { deleteAccount, logoutAccount } from '@/features/auth';
 import { colors, radius, sizes, spacing } from '@/theme';
 
@@ -17,6 +18,7 @@ type ProfileSettingRow = { label: string; value: string; onPress?: () => void };
 export default function ProfileScreen() {
   const { state, retry, saveName, saveGoals, pickAndSaveAvatar } = useProfile();
   const { teams, failed: teamsFailed, retry: retryTeams } = useTeams();
+  const notificationSettings = useNotificationSettings();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const logoutPending = useRef(false);
@@ -302,7 +304,11 @@ export default function ProfileScreen() {
       // Ühendamata seadeid ei esitata konto tegelike õiguste ega ühendustena.
       rows: [
         { label: 'Terviseandmed', value: 'Lisandub hiljem' },
-        { label: 'Teavitused', value: 'Lisandub hiljem' },
+        {
+          label: 'Teavitused',
+          value: notificationSettings.label,
+          onPress: notificationSettings.onPress,
+        },
         { label: 'Ühikud', value: 'km' },
       ],
     },
@@ -542,7 +548,7 @@ export default function ProfileScreen() {
           />
         )}
         <AppText variant="caption" color="muted" style={styles.notice}>
-          Terviseandmete ja teavituste seaded lisanduvad hiljem.
+          Terviseandmete ühendamine lisandub hiljem. Teavituste luba kehtib selle seadme kohta.
         </AppText>
       </View>
     </Screen>
