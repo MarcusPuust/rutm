@@ -288,6 +288,7 @@ _Täiendada, kui teegid on paigaldatud (versioonid `package.json`-ist)._
 | react-native-maps | | kaart |
 | expo-notifications | | teavitused |
 | expo-image-picker | | profiilipilt |
+| expo-clipboard | | kutselingi kopeerimine |
 
 ---
 
@@ -302,6 +303,53 @@ eas build -p android --profile preview      # loob .apk faili
 ```
 
 APK paigaldamine: laadi fail telefoni → ava → luba "tundmatutest allikatest" → paigalda.
+
+---
+
+## Seadistus ja Täna (Liige 3)
+
+Ekraanid 4–8 **seadistus** (nädala eesmärk, õigused, tiim) ja 9 **Täna**. Loogika on kaustas `src/features/onboarding/`, Täna ekraani tiimid failis `src/features/team/useTeams.ts`.
+
+<p>
+  <img src="docs/screenshots/04-nadala-eesmark.png" width="200" alt="Nädala eesmärk" />
+  <img src="docs/screenshots/07-oigus-teavitused.png" width="200" alt="Õigus – teavitused" />
+  <img src="docs/screenshots/08-kutsu-tiimi.png" width="200" alt="Kutsu tiimi" />
+  <img src="docs/screenshots/09-tana.png" width="200" alt="Täna" />
+</p>
+
+| Fail | Mida teeb |
+|---|---|
+| `profile.ts` | `saveWeeklyGoal()` ja `completeOnboarding()` – eesmärk ja seadistuse lõpp profiili |
+| `permissions.ts` | `requestLocationPermission()` – asukoha luba (`expo-location`) |
+| `team.ts` | `createTeam()`, `joinTeam()`, `inviteLink()` ja eestikeelsed veateated |
+| `components/InviteCard.tsx` | kutselingi kaart: kopeerimine ja jagamine |
+| `team/useTeams.ts` | Täna ekraani tiimid, liikmed ja tiimi nädal |
+| `supabase/migrations/20261202190000_create_teams.sql` | tabelid `teams` ja `team_members`, RLS, funktsioonid `create_team` ja `join_team` |
+
+**Voog:** 4 Eesmärk → 5 Asukoht → 6 Terviseandmed → 7 Teavitused → 8 Kutsu tiimi → 9 Täna. Ekraanidel 5–7 saab loa "Hiljem" vahele jätta.
+
+**Reeglid**
+
+- **Nädala eesmärk** on 2–5 päeva (vaikimisi 3). See salvestatakse profiili kohe "Edasi" vajutades.
+- **Asukoht:** küsitakse ainult esiplaani luba (trenni ajal). "Alati" luba küsitakse hiljem.
+- **Terviseandmed:** Health Connecti / Apple Healthi ühendus vajab development buildi, praegu on olemas ainult ekraan (lisaosa).
+- **Teavitused:** kui luba antakse, ajastatakse nädala meeldetuletus (Liige 1 kood).
+- **Tiim** on 2–6 liiget, nimi 1–50 märki. Kutsekood on 6 märki ilma segi minevate I, O, 0 ja 1-ta; tühikud ja väiketähed ei loe. Kutselink avab liitumise kohe täidetud koodiga. "Alustan praegu üksi" lõpetab seadistuse ilma tiimita.
+- **Seadistus lõpeb** "Valmis" vajutusega: profiili salvestatakse `onboarding_completed_at`.
+- **Täna:** sinu rütm ja nädal tulevad Liige 5 loogikast (`getStreak`, `getWeekProgress`), tiimi kaart näitab tiimi nädalat Liige 6 reegliga (`combineTeamWeek`). Ilma tiimita on kaart "Sul pole veel tiimi", mis avab ekraani 8.
+
+**Andmed.** Tiimid ja liikmed on Supabase'is. Klient tabelitesse otse ei kirjuta: tiimi loomine ja liitumine käivad ainult andmebaasi funktsioonide `create_team` ja `join_team` kaudu. RLS: tiimi ja selle liikmeid näevad ainult liikmed, tiimikaaslaste profiile (nimi, eesmärk) ainult tiimikaaslased. Liitumisel lukustatakse tiimi rida, et kaks korraga liitujat ei ületaks 6 liikme piiri.
+
+**Teadaolevad piirangud**
+
+- Automaatne suunamine seadistusse puudub (`src/app/_layout.tsx`): uus kasutaja jõuab kohe Täna ekraanile. Väli `onboarding_completed_at` on olemas, kontroll lisandub eraldi.
+- Trennid on veel näidisandmed (Liige 5), seega loevad Täna rütm ja tiimi nädal ainult sinu enda trenne. Tiimikaaslaste osa on 0, kuni tabel `activities` on olemas.
+- Expo Go's on kutselink kujul `exp://…`, rakenduses `rutm://invite?code=…`.
+- Expo Go's küsitakse load Expo Go nimel. Kui luba on juba antud või keelatud, süsteemi akent enam ei tule.
+
+Ekraanipildid on tehtud iPhone'is; "6 nädalat" ja nädala päevad on näidisandmed.
+
+**Testid:** `node tests/run-profiles-db.cjs` (tiimide tabelid, RLS, `create_team` ja `join_team`; vajab kohalikku PostgreSQL-i)
 
 ---
 
