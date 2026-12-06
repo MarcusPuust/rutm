@@ -23,7 +23,7 @@ git clone <repo-url>
 cd rutm
 npm install
 cp .env.example .env          # täida Supabase'i võtmed
-npx expo start                # skanni QR-kood Expo Go rakendusega (Android)
+npx expo start                # skanni QR-kood iPhone'i kaameraga, avaneb Expo Go's (vt punkt 8)
 ```
 
 Lisateegid tulevad hiljem vastavalt osale:
@@ -42,7 +42,7 @@ Paigalda alati `npx expo install <teek>`, mitte `npm install`. Siis valitakse Ex
 
 ## Disain
 
-Kõik ekraanid on kaustas [`docs/design/`](docs/design/). Ekraanide numbrid on samad, mis tööjaotuses ja koodifailide kommentaarides.
+Rakenduse disaini (kõik 21 ekraani ja logo) tegi Liige 1 (Marcus Puust). Ekraanid on kaustas [`docs/design/`](docs/design/). Ekraanide numbrid on samad, mis tööjaotuses ja koodifailide kommentaarides. Veerg "Vastutaja" näitab, kes ekraani koodis teostas.
 
 | Nr | Ekraan | Pilt | Vastutaja |
 |---|---|---|---|
@@ -292,67 +292,129 @@ _Täiendada, kui teegid on paigaldatud (versioonid `package.json`-ist)._
 
 ---
 
-## 8. Kompileerimine ja paigaldamine (Android)
+## 8. Käivitamine ja paigaldamine (iOS)
 
-Jagatav test-APK tuleb **EAS Build** `preview` profiilist (`eas.json`: `distribution: internal`, `android.buildType: apk`). See ei lähe Play Store’i – sobib tiimile ja õpetajale sideload’imiseks. Tehnilised eeldused (package, env, OAuth) on jaotises **Autentimine, profiil, APK build**.
+Rakendust testitakse iPhone'is **Expo Go** rakendusega. Eraldi buildi (App Store, TestFlight) ei tehta, sest see vajab tasulist Apple'i arendajakontot. Expo Go käivitab rakenduse otse arendusarvutist.
 
-### Eeldused (kes buildib)
+### Eeldused
 
-- Expo konto ja ligipääs projektile (`app.json` → `owner`: `croccus-team`, `extra.eas.projectId`)
-- Node/npm projektis (`npm install`)
-- EAS CLI (soovitatav lokaalselt `npx`, et versioon oleks värske)
+- **Arvuti:** Node.js 20 või uuem (soovitatavalt 22), Git.
+- **iPhone:** [Expo Go](https://apps.apple.com/app/expo-go/id982107779) App Store'ist, uusim versioon (toetab Expo SDK 58).
+- **Expo konto:** Expo CLI ja telefoni Expo Go peavad olema sisse logitud **sama** kontoga, muidu projekt ei avane.
+- **Supabase'i võtmed:** projekti URL ja anon-võti (küsi tiimilt). `.env` faili Giti ei panda.
 
-```bash
-npx eas-cli@latest login
-npx eas-cli@latest whoami
-```
-
-Buildi ajal peavad EAS **preview** keskkonna muutujad / saladused andma samad Supabase väärtused mis `.env` (nt URL ja anon-võti). Ilma nendeta võib APK käivituda, aga backend ei tööta.
-
-### APK buildimine
-
-Projekti juurkaustast:
+### Käivitamine
 
 ```bash
+git clone https://github.com/MarcusPuust/rutm.git
+cd rutm
 npm install
-npx eas-cli@latest build --platform android --profile preview
+cp .env.example .env          # täida EXPO_PUBLIC_SUPABASE_URL ja EXPO_PUBLIC_SUPABASE_ANON_KEY
+npx expo login                # sama konto, mis telefoni Expo Go's
+npx expo start
 ```
 
-- Build jookseb Expo pilves (EAS). Terminalis kuvatakse buildi staatuse link.
-- Valmis buildi lehelt saad **alla laadida `.apk`** või kopeerida **paigalduslingi**.
-- Alternatiiv: [expo.dev](https://expo.dev) → projekt **rutm** → Builds → vali Android `preview` build.
+1. Terminali ilmub QR-kood.
+2. Skanni see iPhone'i **kaameraga** ja ava Expo Go's.
+3. Esimene laadimine võtab mõne sekundi kuni minuti. Seejärel logi Rütmis sisse või registreeru.
 
-Jaga tiimikaaslastele kas:
-
-1. **APK fail** (Drive, Slack vms), või
-2. **EAS buildi paigalduslink** (telefonis brauseris avada).
-
-Sama Expo org’i liikmed saavad buildi lehelt ise alla laadida, kui neil on projektile ligipääs.
-
-### Paigaldamine Android-telefoni (tiimikaaslane / testija)
-
-Arendusarvutit ega Android Studio’t ei ole vaja – piisab füüsilisest Android-seadmest.
-
-1. Ava jagatud **link telefoni brauseris** või kopeeri `.apk` telefoni (USB, Failid, chat).
-2. Ava APK. Kui Android küsib luba tundmatust allikast / sellest rakendusest (Chrome, Failid jne) paigaldamiseks, luba see.
-3. Vajuta **Paigalda** → **Ava**. Rakenduse nimi on **Rütm** (`com.croccusteam.rutm`).
-4. Esimesel käivitamisel logi sisse testkontoga; asukoha jms load küsi vastavalt ekraanidele.
-
-**Uuesti paigaldamine.** Uus `preview` build sama signing key’ga uuendab tavaliselt olemasolevat rakendust. Kui paigaldus ebaõnnestub allkirja konflikti tõttu, desinstalli vana Rütm ja paigalda uuesti (kohalikud andmed kaovad).
-
-**Märkused**
-
-- See on **sisemine/preview** build, mitte production AAB Play Store’i jaoks.
-- Emulaatoris: lohista APK emulaatorisse või `adb install path/to/rutm.apk`.
-- Expo Go **ei asenda** seda APK’d, kui testid native mooduleid / OAuth’i buildi scheme’iga (`rutm://…`).
-
-### Kiire meeldetuletus
+### Kui telefon ja arvuti pole samas võrgus
 
 ```bash
-npx eas-cli@latest login
-npx eas-cli@latest build --platform android --profile preview
-# → jaga APK või install link → telefonis Paigalda
+npx expo start --tunnel
 ```
+
+Tunnel teeb arvutist avaliku aadressi, nii et QR-kood töötab ka teises võrgus. Esimene laadimine on aeglasem.
+
+### Kui midagi ei tööta
+
+- **Vale konto:** "these accounts need to match" → logi Expo Go's ja CLI-s (`npx expo login`) sisse sama kontoga.
+- **Supabase'i viga** registreerimisel või sisselogimisel → kontrolli, et `.env` on täidetud, ja käivita uuesti vahemälu puhastusega: `npx expo start -c`.
+- **Puuduv teek** (`Unable to resolve …`) pärast `git pull` → `npm install`, siis `npx expo start -c`.
+- Rakendus on mõeldud telefonile. Brauseris (`w`) avamine ei ole toetatud.
+
+### Piirangud Expo Go's
+
+- Rakenduse nimi ja ikoon on Expo Go omad, ka teavitustel.
+- Google'iga sisselogimine vajab arendusbuildi; Expo Go's kasuta e-posti ja parooli.
+- Terviseandmete ühendust (Apple Health) Expo Go's ei saa kasutada.
+
+---
+
+## Disain, projekti alus, navigatsioon ja teavitused (Liige 1)
+
+Rakenduse disain ja projekti alus: kõigi ekraanide (1–21) ja logo disain, projekti struktuur ja tööjaotus, Expo projekt, teema, ühised komponendid, alumine menüü ja teavitused (ekraanid 20–21).
+
+<p>
+  <img src="docs/design/20-teavitused-lukustuskuva.jpg" width="240" alt="Teavitused lukustuskuval" />
+  <img src="docs/design/21-teavitus-avaekraan.png" width="240" alt="Teavitus avaekraanil" />
+</p>
+
+| Fail | Mida teeb |
+|---|---|
+| `docs/design/` | rakenduse disain: kõik 21 ekraani ja logo (värvid, fondid, komponendid, voog). Ekraanide numbrid on samad, mis tööjaotuses ja koodis |
+| `README.md` (algversioon), `docs/PLAAN.md` | projekti struktuur ja arhitektuur: kaustastruktuur, kihid ja nende reeglid, navigatsiooni skeem, andmemudeli kavand, git-reeglid, tööjaotus ja ajakava |
+| `package.json`, `app.json`, `tsconfig.json` | Expo SDK 58 projekt, TypeScript (`strict`), import-tee `@/…` → `src/`, `expo-router` sisendpunkt, typed routes |
+| `.prettierrc.json`, `.prettierignore` | ühtne koodistiil: `npm run format` ja `npm run format:check` |
+| `src/theme/colors.ts` | kõik värvid ühes kohas (taust, tekst, aktsent, äärised, tumedad kaardid, avatari värvid) |
+| `src/theme/typography.ts` | fondid (Space Grotesk, Inter) ja tekstivariandid `hero`, `title`, `heading`, `stat`, `body`, `label`, `caption` |
+| `src/theme/spacing.ts` | vahed, raadiused ja suurused (nupu kõrgus, puutepinna miinimum) |
+| `src/components/ui/` | ühised komponendid (tabel allpool), koondeksport `index.ts` |
+| `src/app/_layout.tsx` | juurpaigutus: fondid, teavituste seadistus ja hook'id, avaleht on menüü (`anchor: '(tabs)'`). Suunamisloogika: Liige 2 |
+| `src/app/(tabs)/_layout.tsx` | alumine menüü `expo-router/ui` abil: Täna, Tiim, „+“, Ajalugu, Profiil |
+| `src/app/dev/ui.tsx` | komponentide ja teavituste näidisekraan, ainult arendusrežiimis |
+| `src/features/notifications/setup.ts` | teavituste kuvamine ka siis, kui rakendus on ees lahti |
+| `src/features/notifications/reminders.ts` | hommikune (iga päev 8:00) ja nädala (laupäeviti 10:00) meeldetuletus |
+| `src/features/notifications/useReminders.ts` | meeldetuletuste ajastamine Täna ekraanil ja tühistamine väljalogimisel |
+| `src/features/notifications/team.ts` | hoo ja müksu teavituste tekstid |
+| `src/features/notifications/useTeamNotifications.ts` | hoo ja müksu kuulamine Supabase Realtime'ist ja kontroll rakenduse avamisel |
+| `src/features/notifications/useNotificationNavigation.ts` | teavitusele vajutades avaneb õige ekraan |
+| `src/features/notifications/permissions.ts` | teavituste loa kontroll ja küsimine (profiili loaoleku rida `useNotificationSettings`: Liige 2) |
+| `src/types/index.ts` | ühised tüübid (`Profile`, `Team`, `Activity`, `Reaction`) projekti alguses |
+
+**Ühised komponendid** (`import { Button } from '@/components/ui'`)
+
+| Komponent | Kasutus |
+|---|---|
+| `AppText` | kogu tekst; `variant` teemast, `color` värvinimega |
+| `Button` | `primary` / `secondary` / `dark` / `text`, suurem kõrgus `large` |
+| `Card` | valge (`light`) või tume (`dark`) kaart |
+| `Screen` | ekraani ümbris: taust, turvaala, vajadusel kerimine |
+| `ScreenHeader` | tagasi- või sulgemisnupp ja pealkiri |
+| `TabBar`, `TabBarButton`, `PlusButton` | ovaalne alumine menüü ja „+“ nupp |
+| `Icon` | SVG-ikoonid (`react-native-svg`): menüü, nooled, tegevused, hoog, kaamera, asukoht |
+| `ActivityIcon` | jooksu, kõnni ja rattasõidu ikoon ning nimi (`activityLabel`) |
+| `StatCard` | aja, distantsi ja tempo kast |
+| `SegmentedControl` | kahe vaate vahetaja (Rütm ↔ Kaart, Ülevaade ↔ Voog) |
+| `Chip` | filtrid (ajalugu) |
+| `Toggle` | lüliti („Jaga tiimi voogu“) |
+| `TextField` | sisestusväli koos sildi, vihje ja veateatega |
+| `ListRow` | seadete rida (profiil), valikuline link või ohtlik toiming |
+| `Avatar` | tähega või pildiga ring |
+| `HoogButton` | hoo nupp koos arvu ja olekuga |
+| `WeekDots` | nädala täpid (Täna, tiim, kokkuvõte) |
+| `StepIndicator` | seadistuse sammud 1/5 |
+| `PlaceholderScreen` | ajutine ekraan arenduse ajaks |
+
+Mõnda komponenti on teised liikmed oma osa jaoks täiendanud (nt `SegmentedControl` märk, `Avatar` pilt, veebiparandused). `RouteMap` on Liige 4 komponent.
+
+**Reeglid**
+
+- **Ühtne välimus.** Värvid, fondid ja suurused tulevad ainult `@/theme`-st, nupud, kaardid, tekst ja menüü ainult `@/components/ui`-st. Ekraanid ei kasuta React Native'i `Text`-i ega `TouchableOpacity`-t otse.
+- **Navigatsioon.** Juur on `Stack`, menüü on `(tabs)` grupp. „+“ avab `record/select` täisekraanil menüü kohal. `anchor: '(tabs)'` tagab, et avaleht `/` on Täna ekraan.
+- **Teavitused on lokaalsed.** Telefon näitab neid ise, serverit (push) pole vaja ja kõik töötab ka Expo Go's.
+- **Hommikune meeldetuletus** „Tee täna oma päev täis“ tuleb iga päev kell 8, **nädala meeldetuletus** laupäeviti kell 10. Mõlemad korduvad kalendri järgi, seega tulevad ka siis, kui rakendus on kinni. Need ajastatakse Täna ekraani avamisel, kui teavitused on lubatud (ka siis, kui luba anti hiljem profiilist). Väljalogimisel või kasutaja vahetusel tühistatakse.
+- **Hoog ja müks.** Kui rakendus on lahti, kuulatakse Supabase Realtime'is uusi ridu: `reactions` (`owner_id` = mina) → „Martin andis sulle hoogu“, `nudges` (`to_user` = mina) → „Kadri müksas sind“. Kui rakendus avatakse või tuleb taustalt tagasi, küsitakse vahepeal tulnud read (`created_at` > viimane kontroll, aeg on seadme mälus iga kasutaja kohta eraldi). Mitu hoogu sama trenni kohta tuleb ühe teavitusena, sama rida ei näidata kaks korda ja esimesel käivitusel vanu teavitusi ei tule.
+- **Teavitusele vajutades** avaneb `data.url`: hoog → voo postitus, müks ja hommikune meeldetuletus → tegevuse valik, nädala meeldetuletus → Täna.
+
+**Teadaolevad piirangud**
+
+- Push-teavitusi pole (vaja oleks päris buildi, Firebase'i ja serverit). Seega hoo ja müksu teavitus tuleb ainult siis, kui rakendus on lahti või kui see avatakse. Täiesti suletud rakendusele neid ei tule.
+- iOS peatab taustal oleva rakenduse ja Realtime'i ühenduse mõne sekundi pärast. Taustal tulnud hood ja müksud näidatakse rakenduse avamisel.
+- Expo Go's on teavitusel Expo Go ikoon ja nimi.
+- Näidisekraan `/dev/ui` avaneb aadressiga `exp://<arvuti-IP>:8081/--/dev/ui`.
+
+**Testimine.** iPhone'is Expo Go'ga: müks ja hoog kahe kasutajaga samas tiimis (rakendus lahti ja rakenduse avamisel), teavitusele vajutamine, hommikune meeldetuletus (näidisekraani nupp „5 s pärast“ ja päris kell 8). Kood: `npx tsc --noEmit` ja `npm run format:check`.
 
 ---
 
@@ -559,7 +621,7 @@ Ekraanipildid on tehtud näidisandmetega (Kadri ja Tõnis on näidisinimesed).
 
 | Liige | Nimi | Osa | Ekraanid |
 |---|---|---|---|
-| 1 | | Alus, disainisüsteem, navigatsioon, Supabase, teavitused | – |
+| 1 | Marcus Puust | Disain, projekti struktuur, disainisüsteem, navigatsioon, teavitused | disain 1–21, ekraanid 20–21 |
 | 2 | | Autentimine, profiil, APK build | 1–3, 19 |
 | 3 | | Seadistus, õigused, Täna | 4–9 |
 | 4 | | Trenni salvestamine, kaardikomponent | 10–13 |
