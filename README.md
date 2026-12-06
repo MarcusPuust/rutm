@@ -4,8 +4,9 @@ Järjepidevus enne kiirust. Mobiilirakendus, kus väike tiim täidab koos nädal
 
 Mobiilirakenduste arendamise grupitöö · Expo · React Native · TypeScript
 
-> See README on algversioon. Iga liige täiendab oma osa (vt "Tegijad").
-> Tööjaotus, ajakava ja põhiotsused: [docs/PLAAN.md](docs/PLAAN.md)
+Iga liige seab endale nädala eesmärgi: mitu päeva nädalas liigub ta vähemalt päeva miinimumi jagu (nt 3 päeva × 15 minutit). Trenn (jooks, kõnd või rattasõit) salvestatakse GPS-iga ja läheb ajalukku. Tiimis (2–6 sõpra) on ühine nädala eesmärk: tiimikaaslaste jagatud trennid on voos, neile saab anda **hoogu** ja maha jäänud sõpra saab **müksata**. Rakendus loeb järjepidevust ehk **rütmi**: mitu nädalat järjest on eesmärk täis, mitte kiirust ega kilomeetreid.
+
+Tööjaotus, ajakava ja põhiotsused: [docs/PLAAN.md](docs/PLAAN.md)
 
 ---
 
@@ -19,24 +20,16 @@ Projekt on tehtud käsuga `npx create-expo-app@latest rutm --template blank-type
 ### Iga liige
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/MarcusPuust/rutm.git
 cd rutm
 npm install
 cp .env.example .env          # täida Supabase'i võtmed
 npx expo start                # skanni QR-kood iPhone'i kaameraga, avaneb Expo Go's (vt punkt 8)
 ```
 
-Lisateegid tulevad hiljem vastavalt osale:
+Täpsem juhend ja levinud vead on punktis 8, kasutatud teegid punktis 7.
 
-| Teek | Milleks | Kes |
-|---|---|---|
-| `@supabase/supabase-js`, `@react-native-async-storage/async-storage` | taustasüsteem, sessioon | Liige 1, 2 |
-| `expo-location` | GPS | Liige 3, 4 |
-| `react-native-maps` | kaart (`RouteMap`) | Liige 4 |
-| `expo-notifications` | teavitused | Liige 1, 3 |
-| `expo-image-picker` | profiilipilt | Liige 2 |
-
-Paigalda alati `npx expo install <teek>`, mitte `npm install`. Siis valitakse Expo SDK-ga sobiv versioon.
+Uue teegi lisamisel kasuta `npx expo install <teek>`, mitte `npm install <teek>`. Siis valitakse Expo SDK-ga sobiv versioon. Pärast `git pull`-i käivita `npm install`, kui keegi on teeke lisanud.
 
 ---
 
@@ -80,12 +73,14 @@ Logo: [`docs/design/logo.png`](docs/design/logo.png)
 rutm/
 ├── src/
 │   ├── app/                          EKRAANID (expo-router: üks fail = üks ekraan)
-│   │   ├── _layout.tsx               juur: fondid, suunamine
+│   │   ├── _layout.tsx               juur: fondid, sessioon, suunamine, teavitused
+│   │   ├── reset-password.tsx        uue parooli määramine            ── Liige 2 ──
 │   │   │
 │   │   ├── (auth)/                   ── Liige 2 ──
 │   │   │   ├── welcome.tsx           1  Alustus
 │   │   │   ├── login.tsx             2  Logi sisse
-│   │   │   └── register.tsx          3  Registreeru
+│   │   │   ├── register.tsx          3  Registreeru
+│   │   │   └── forgot-password.tsx   unustatud parool
 │   │   │
 │   │   ├── (onboarding)/             ── Liige 3 ──
 │   │   │   ├── goal.tsx              4  Nädala eesmärk
@@ -95,66 +90,71 @@ rutm/
 │   │   │   └── invite.tsx            8  Kutsu tiimi
 │   │   │
 │   │   ├── (tabs)/                   alumine menüü
-│   │   │   ├── _layout.tsx           menüü + "+" nupp        ── Liige 1 ──
-│   │   │   ├── index.tsx             9  Täna                 ── Liige 3 ──
-│   │   │   ├── team/                                         ── Liige 6 ──
+│   │   │   ├── _layout.tsx           menüü + "+" nupp                 ── Liige 1 ──
+│   │   │   ├── index.tsx             9  Täna                          ── Liige 3 ──
+│   │   │   ├── team/                                                  ── Liige 6 ──
 │   │   │   │   ├── index.tsx         16 Tiim – ülevaade
 │   │   │   │   ├── feed.tsx          17 Tiim – voog
 │   │   │   │   └── post/[id].tsx     18 Voo postitus
-│   │   │   ├── history/                                      ── Liige 5 ──
+│   │   │   ├── history/                                               ── Liige 5 ──
 │   │   │   │   ├── index.tsx         15 Ajalugu
 │   │   │   │   └── [id].tsx          14 Trenni kokkuvõte (ajaloost)
-│   │   │   └── profile.tsx           19 Profiil              ── Liige 2 ──
+│   │   │   └── profile.tsx           19 Profiil                       ── Liige 2 ──
 │   │   │
-│   │   └── record/                   täisekraan menüü kohal
-│   │       ├── select.tsx            10 Vali tegevus         ── Liige 4 ──
-│   │       ├── active.tsx            11–13 Salvestus, paus, kaart
-│   │       └── summary.tsx           14 Trenni kokkuvõte     ── Liige 5 ──
+│   │   ├── record/                   täisekraan menüü kohal
+│   │   │   ├── select.tsx            10 Vali tegevus                  ── Liige 4 ──
+│   │   │   ├── active.tsx            11–13 Salvestus, paus, kaart     ── Liige 4 ──
+│   │   │   └── summary.tsx           14 Trenni kokkuvõte              ── Liige 5 ──
+│   │   │
+│   │   └── dev/ui.tsx                komponentide näidis (ainult arenduses) ── Liige 1 ──
 │   │
-│   ├── theme/                        VÄRVID, FONDID, VAHED (üks allikas)
+│   ├── theme/                        VÄRVID, FONDID, VAHED (üks allikas) ── Liige 1 ──
 │   │   ├── colors.ts
 │   │   ├── typography.ts
-│   │   ├── spacing.ts
-│   │   └── index.ts
+│   │   └── spacing.ts
 │   │
-│   ├── components/ui/                ÜHISED KOMPONENDID      ── Liige 1 ──
-│   │   ├── Button.tsx                primary / secondary / dark / text
-│   │   ├── Card.tsx                  light / dark
-│   │   ├── Screen.tsx                ekraani ümbris
-│   │   ├── TabBar.tsx                ovaalne menüü, "+" nupp
-│   │   ├── PlaceholderScreen.tsx     ajutine, kustutatakse lõpuks
-│   │   └── index.ts
+│   ├── components/ui/                ÜHISED KOMPONENDID               ── Liige 1 ──
+│   │   ├── AppText, Button, Card, Screen, ScreenHeader, TabBar, Icon …
+│   │   ├── RouteMap.tsx              kaart marsruudiga                ── Liige 4 ──
+│   │   └── index.ts                  koondeksport (vt Liige 1 osa)
 │   │
 │   ├── features/                     LOOGIKA (hook'id, arvutused, päringud)
-│   │   ├── auth/                     sessioon, login          ── Liige 2 ──
-│   │   ├── onboarding/               eesmärk, õigused, tiim   ── Liige 3 ──
-│   │   ├── tracking/                 GPS, taimer, tempo       ── Liige 4 ──
-│   │   │   └── geo.ts                distants, tempo
-│   │   ├── activities/               trennid, nädal, rütm     ── Liige 5 ──
-│   │   ├── team/                     voog, hoog, müks         ── Liige 6 ──
-│   │   ├── profile/                  profiil, pilt            ── Liige 2 ──
-│   │   └── notifications/            hoog, müks, meeldetuletus ── Liige 1 ──
+│   │   ├── auth/                     sessioon, login, Google, konto kustutamine ── Liige 2 ──
+│   │   ├── profile/                  profiil, profiilipilt            ── Liige 2 ──
+│   │   ├── onboarding/               eesmärk, õigused, tiimi loomine/liitumine ── Liige 3 ──
+│   │   ├── tracking/                 GPS, taimer, distants, tempo, salvestus ── Liige 4 ──
+│   │   ├── activities/               trennid, aktiivne päev, nädal, rütm ── Liige 5 ──
+│   │   ├── team/                     tiim, voog, hoog, müks           ── Liige 6 ──
+│   │   └── notifications/            meeldetuletused, hoo ja müksu teavitused ── Liige 1 ──
 │   │
 │   ├── lib/                          ÜLDISED ABIVAHENDID
 │   │   ├── supabase.ts               Supabase'i klient
+│   │   ├── supabase-config.ts        .env väärtuste kontroll
 │   │   └── format.ts                 32:08 · 5,4 km · 5:57
 │   │
-│   ├── mocks/                        NÄIDISANDMED (kuni backend valmis)
-│   │   └── data.ts
+│   ├── types/                        ÜHISED TÜÜBID
+│   │   ├── index.ts                  Profile, Team, Activity, Reaction
+│   │   └── database.ts               Supabase'i tabelite tüübid
 │   │
-│   └── types/                        ÜHISED TÜÜBID
-│       └── index.ts                  Profile, Team, Activity, Reaction
+│   └── mocks/data.ts                 algsed näidisandmed (rakendus neid enam ei kasuta)
 │
-├── assets/                           rakenduse ikoonid; images/ – logo, foto
+├── supabase/
+│   ├── migrations/                   tabelid, RLS ja funktsioonid (vt punkt 5)
+│   └── functions/delete-account/     Edge Function: konto kustutamine ── Liige 2 ──
+├── tests/                            loogika ja andmebaasi testid (vt liikmete osad)
+├── assets/                           rakenduse ikoonid; images/ – alustuse foto
 ├── docs/
 │   ├── PLAAN.md                      tööjaotus, ajakava, otsused
-│   └── design/                       disainipildid 01–21, logo
-├── AGENTS.md, CLAUDE.md              Expo juhised AI-abilistele (mallist)
-├── app.json                          nimi "Rütm", scheme "rutm", expo-router plugin
-├── package.json                      "main": "expo-router/entry"
+│   ├── design/                       disainipildid 01–21, logo
+│   └── screenshots/                  ekraanipildid README jaoks
+├── app.json                          nimi "Rütm", scheme "rutm", pluginad
+├── eas.json                          EAS Buildi profiilid
+├── package.json                      "main": "expo-router/entry", skriptid
 ├── tsconfig.json                     "@/..." import-tee → src/
+├── .prettierrc.json                  koodistiil
+├── eslint.config.js                  lint-reeglid
 ├── .env.example                      Supabase'i võtmete mall
-├── .gitignore
+├── AGENTS.md, CLAUDE.md              Expo juhised AI-abilistele (mallist)
 └── README.md
 ```
 
@@ -175,20 +175,20 @@ Expo Router kasutab automaatselt kausta `src/app/`, kui see olemas on.
    ┌──────────────────────────────┐  ┌──────────────────────────┐
    │  src/features/   LOOGIKA      │  │  src/components/ui/      │
    │  useSession()                 │  │  Button  Card  Screen    │
-   │  useTracking()                │  │  TabBar  StatCard ...    │
-   │  useWeekProgress()            │  └────────────┬─────────────┘
+   │  useWorkoutTracker()          │  │  TabBar  StatCard ...    │
+   │  useActivities()              │  └────────────┬─────────────┘
    │  useTeamFeed()                │               │
    └──────┬───────────────┬───────┘               │
           │               │                       │
           ▼               ▼                       ▼
    ┌─────────────┐ ┌─────────────┐        ┌──────────────┐
    │ src/lib/    │ │ src/types/  │        │ src/theme/   │
-   │ supabase.ts │ │ src/mocks/  │        │ värvid, fondid│
+   │ supabase.ts │ │             │        │ värvid, fondid│
    │ format.ts   │ └─────────────┘        └──────────────┘
    └──────┬──────┘
           ▼
    ┌─────────────┐
-   │  Supabase   │  Auth · Postgres · Storage
+   │  Supabase   │  Auth · Postgres · Storage · Realtime · Edge Functions
    └─────────────┘
 ```
 
@@ -232,26 +232,40 @@ Expo Router kasutab automaatselt kausta `src/app/`, kui see olemas on.
 ## 5. Andmemudel (Supabase)
 
 ```
-profiles ─────────┐
-  id (PK)          │
-  name             │        teams
-  avatar_url       │          id (PK)
-  weekly_goal_days │          name
-  min_minutes      │          invite_code
-                   │             ▲
-                   │             │
-                   ├──▶ team_members (team_id, user_id)
-                   │
-                   ├──▶ activities
-                   │      id (PK), user_id, type, started_at,
-                   │      duration_s, distance_m, route, splits,
-                   │      shared_to_team
-                   │           ▲
-                   │           │
-                   ├──▶ reactions (activity_id, owner_id, user_id)  "hoog"
-                   │
-                   └──▶ nudges (from_user, to_user)          "müks"
+profiles ────────────────────┐
+  id (PK = auth.users)       │          teams
+  name                       │            id (PK)
+  avatar_url                 │            name
+  weekly_goal_days           │            invite_code (unikaalne)
+  min_minutes                │            created_at
+  onboarding_completed_at    │               ▲
+  created_at, updated_at     │               │
+                             ├──▶ team_members (team_id, user_id, joined_at)
+                             │
+                             ├──▶ activities
+                             │      id (PK), user_id, type ('run' | 'walk' | 'bike'),
+                             │      started_at, duration_seconds, distance_meters,
+                             │      route (jsonb), splits (jsonb), shared_to_team, created_at
+                             │           ▲
+                             │           │ activity_id
+                             ├──▶ reactions (activity_id, owner_id, user_id, created_at)   "hoog"
+                             │
+                             └──▶ nudges (id, from_user, to_user, created_at)               "müks"
+
+Storage: avatars/{user_id}/avatar.jpg (privaatne)
 ```
+
+Kõigil tabelitel on RLS: kasutaja näeb oma andmeid ja tiimikaaslaste andmeid ainult niipalju, kui tiimi jaoks vaja (nt ainult tiimiga jagatud trennid). Tiimi loomine ja liitumine käivad andmebaasi funktsioonide `create_team` ja `join_team` kaudu. Tabelid `reactions` ja `nudges` on Realtime'is (teavitused).
+
+| Migratsioon (`supabase/migrations/`) | Sisu | Kes |
+|---|---|---|
+| `20261201191301_create_profiles.sql` | `profiles`, profiili loomine registreerimisel (trigger) | Liige 2 |
+| `20261202190000_create_teams.sql` | `teams`, `team_members`, `create_team`, `join_team` | Liige 3 |
+| `20261203153102_create_avatar_storage.sql` | profiilipiltide hoidla `avatars` | Liige 2 |
+| `20261205120000_create_reactions_nudges.sql` | `reactions`, `nudges`, Realtime | Liige 6 |
+| `20261206211500_create_activities.sql` | `activities` | Liige 4 |
+
+Täpsemad reeglid on liikmete osades.
 
 ---
 
@@ -274,21 +288,35 @@ main ────●─────────────●──────
 
 ## 7. Kasutatud SDK-d, API-d ja teegid
 
-_Täiendada, kui teegid on paigaldatud (versioonid `package.json`-ist)._
+Versioonid on failist `package.json` (Expo SDK 58).
 
 | Nimi | Versioon | Milleks |
 |---|---|---|
-| Expo SDK | 58 (`~58.0.26`) | arendusplatvorm |
-| React Native | 0.88.1 | UI raamistik |
-| React | 19.3.0 | UI teek |
-| TypeScript | ~6.0.3 | tüübid |
-| expo-router | | navigatsioon |
-| Supabase | | autentimine, andmebaas, failid |
-| expo-location | | GPS |
-| react-native-maps | | kaart |
-| expo-notifications | | teavitused |
-| expo-image-picker | | profiilipilt |
-| expo-clipboard | | kutselingi kopeerimine |
+| Expo SDK | 58.0.26 | arendusplatvorm, Expo Go |
+| React Native | 0.88.1 | kasutajaliidese raamistik |
+| React | 19.3.0 | kasutajaliidese teek |
+| TypeScript | 6.0.3 | tüübid |
+| expo-router | 58.0.32 | failipõhine navigatsioon, alumine menüü |
+| @supabase/supabase-js | 2.120.0 | autentimine, andmebaas, failid, Realtime |
+| @react-native-async-storage/async-storage | 2.2.0 | sessioon ja seadme seaded |
+| react-native-url-polyfill | 4.0.0 | Supabase'i kliendi URL-tugi |
+| expo-location | 58.0.24 | GPS trenni ajal |
+| react-native-maps | 1.29.11 | kaart ja marsruut (`RouteMap`) |
+| expo-notifications | 58.1.9 | lokaalsed teavitused |
+| expo-image-picker | 58.0.10 | profiilipildi valik |
+| expo-image-manipulator | 58.0.16 | profiilipildi kärpimine ja vähendamine |
+| expo-web-browser | 58.1.0 | Google'iga sisselogimine |
+| expo-linking | 58.0.17 | süvalingid (kutselink, parooli taastamine) |
+| expo-clipboard | 58.0.4 | kutselingi kopeerimine |
+| expo-linear-gradient | 58.0.4 | alustuse ekraani foto hajutus |
+| react-native-svg | 15.16.0 | ikoonid (`Icon`) |
+| react-native-web, react-dom | 0.21, 19.3.0 | brauseri eelvaade (arenduseks) |
+| @expo-google-fonts/space-grotesk, @expo-google-fonts/inter | 0.4 | fondid |
+| react-native-safe-area-context, react-native-screens | 5.11, 4.30 | turvaala ja ekraanide haldus |
+| Prettier | 3.10.1 | koodi vormindus |
+| ESLint (+ eslint-config-expo) | 9.39 | koodi kontroll |
+
+**Teenused:** Supabase (Auth, Postgres, Storage, Realtime, Edge Functions), Google OAuth (sisselogimine), Expo / EAS (arendus ja build).
 
 ---
 
@@ -331,7 +359,7 @@ Tunnel teeb arvutist avaliku aadressi, nii et QR-kood töötab ka teises võrgus
 - **Vale konto:** "these accounts need to match" → logi Expo Go's ja CLI-s (`npx expo login`) sisse sama kontoga.
 - **Supabase'i viga** registreerimisel või sisselogimisel → kontrolli, et `.env` on täidetud, ja käivita uuesti vahemälu puhastusega: `npx expo start -c`.
 - **Puuduv teek** (`Unable to resolve …`) pärast `git pull` → `npm install`, siis `npx expo start -c`.
-- Rakendus on mõeldud telefonile. Brauseris (`w`) avamine ei ole toetatud.
+- Rakendus on mõeldud telefonile. Brauseris (`w`) saab seda avada eelvaatena, aga GPS, kaart ja teavitused töötavad ainult telefonis.
 
 ### Piirangud Expo Go's
 
