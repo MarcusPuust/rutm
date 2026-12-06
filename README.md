@@ -319,10 +319,11 @@ Ekraanid 1 **Alustus**, 2 **Logi sisse**, 3 **Registreeru** ja 19 **Profiil**. S
 
 | Fail | Mida teeb |
 |---|---|
-| `src/features/auth/index.ts` | `useSession()`, e-posti login/register, Google OAuth, väljalogimine, konto kustutamine, eestikeelsed veateated |
-| `src/features/auth/components/AccountForm.tsx` | ühine vorm ekraanidele 2 ja 3 (valideerimine, kinnituskirja olek) |
+| `src/features/auth/index.tsx` | `SessionProvider` / `useSession()`, e-posti login/register, unustatud parool, Google OAuth, väljalogimine, konto kustutamine, eestikeelsed veateated |
+| `src/features/auth/components/AccountForm.tsx` | ühine vorm ekraanidele 2 ja 3 (valideerimine, kinnituskirja olek, „Unustasid parooli?“) |
 | `src/app/(auth)/welcome.tsx` | 1 Alustus – Google, link e-posti voogudesse |
-| `src/app/(auth)/login.tsx`, `register.tsx` | 2–3 – peenikesed ekraanid, mis renderdavad `AccountForm` |
+| `src/app/(auth)/login.tsx`, `register.tsx`, `forgot-password.tsx` | 2–3 ja unustatud parool – peenikesed ekraanid / taastamiskirja saatmine |
+| `src/app/reset-password.tsx` | uue parooli määramine pärast taastamislingi avamist |
 | `src/features/profile/index.ts` | `useProfile()`, nime ja eesmärkide salvestus, avatar (picker + kärpimine + Storage) |
 | `src/app/(tabs)/profile.tsx` | 19 Profiil – UI, tiimi rida, teavituste olek, väljalogimine, konto kustutamine |
 | `src/app/_layout.tsx` | juursuunamine sessiooni ja onboarding’i oleku järgi (suunamisloogika Liige 2) |
@@ -336,6 +337,7 @@ Ekraanid 1 **Alustus**, 2 **Logi sisse**, 3 **Registreeru** ja 19 **Profiil**. S
 - **Sessioon.** `useSession()` taastab salvestatud sessiooni AsyncStorage’ist, kuulab `onAuthStateChange` sündmusi ja native’is seob auto-refresh’i `AppState`’iga. Juurpaigutus ootab sessiooni enne ekraanide näitamist.
 - **Suunamine.** Pole sisse logitud → `(auth)/welcome`. Sisse logitud, seadistus pooleli → `(onboarding)/goal`. Seadistus tehtud → `(tabs)`. Guard’id on `Stack.Protected` juures (`src/app/_layout.tsx`).
 - **E-post + parool.** Registreerimisel salvestatakse nimi Auth metaandmetesse; profiilirida loob andmebaasi trigger. Kui e-posti kinnitus on sisse lülitatud, näidatakse „Vaata oma postkasti“ ja sisselogimine jääb kinnituse järele.
+- **Unustatud parool.** Logi sisse ekraanil „Unustasid parooli?“ → `forgot-password` saadab `resetPasswordForEmail` (redirect `rutm://reset-password`). Kirja lingiga avaneb recovery-sessioon; juurpaigutus suunab `reset-password` ekraanile, kus `updateUser({ password })` salvestab uue parooli. Supabase Redirect URLs peab lubama `rutm://reset-password` (ja arendus-URL-i).
 - **Google.** `signInWithOAuth` + `expo-web-browser` avatud seanss, tagasisuunamine `rutm://welcome`. Expo Go’s süvaside ei ole usaldusväärne – vaja on development/preview buildi või veebi.
 - **Profiil.** Loetakse ainult enda rida (`profiles` RLS). Muuta saab nime (1–100), nädala eesmärku (2–5 päeva) ja päeva miinimumi (1–1440 min). Tiimi rida tuleb `useTeams()`-ist; teavituste rida näitab seadme loa olekut (Liige 1 hook).
 - **Profiilipilt.** Galeriist valik (`expo-image-picker`), ruudukärbe ja 512×512 JPEG (`expo-image-manipulator`), üleslaadimine teele `{user_id}/avatar.jpg`. Hoidla on privaatne – kuvamiseks tehakse tunniajane allkirjastatud URL. Kui oma pilti pole, kasutatakse kuvamiseks Google’i avatari (ainult `googleusercontent.com`).
